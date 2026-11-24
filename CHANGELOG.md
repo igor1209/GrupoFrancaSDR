@@ -1,0 +1,43 @@
+# CHANGELOG
+
+## 2026-11-20 (6ª etapa) — Unificação da Luiza e remoção do teste antigo
+- Removidos: `backend/voice/browser.py` (rota WebSocket `/api/voice-browser/session`), `browser_policy.py`, `frontend/src/browserVoice.ts`, `BrowserVoiceTest.tsx(+test)`, `frontend/public/voice-capture.js` (movido para `diagnostics/` para a sonda de microfone), rota `/voice-capture.js`, e os testes `test_browser_voice.py`, `test_voice_fluidity.py`, `test_voice_tuning.py`. Backup completo em `backup_local/unificacao_luiza_20261120/`.
+- Criados: `backend/voice/session_gate.py` (origens, `snapshot`, `safe_diagnostic`, movidos sem alteração de lógica), `backend/voice/events_log.py` (log de eventos), `backend/tests/test_voice_access.py` (testes de acesso/config/telefonia preservados), `frontend/src/LuizaLive.test.tsx`, `README.md`.
+- Alterados: `live.py` (imports; sem `BUSY`), `main.py`, `Voice.tsx` (uma única seção da Luiza, com estado da chave), `LuizaLive.tsx`, `api.ts` (sem `voiceSessionToken`), `diagnosticar_microfone_local.py`, docs.
+- CSP, MFA, origem, token, sessão única, prazo absoluto e telefonia desativada: inalterados.
+- Testes: backend 240 passed (eram 282; 42 eram do código removido); frontend 48 passed (eram 69), build OK. NÃO executada conversa real nesta etapa.
+- `chmod u+w` em `frontend/public` (autorizado).
+
+## 2026-11-20 (5ª etapa) — Latência/travamento da Luiza: instrumentação e recuperação
+- `backend/voice/live.py`: id de correlação (`cid`) por sessão; `/stop` registra tipos de evento e tempos (nunca texto), latências e delegações respondidas; `/stop` só libera a sessão se o `cid` for o da sessão ativa. Prompt: "NÃO HÁ FERRAMENTAS", sem delegação, conversa simples responde direto, cargo declarado (CEO) não concede acesso.
+- `frontend/src/liveVoice.ts`: linha do tempo de eventos do data channel, resposta imediata a `session.delegation.created` (`session.thinking.append`, formato não verificado), alerta após 5 s e encerramento após 25 s sem áudio de resposta (`SLOW_MS`, `STALL_MS`).
+- Testes: backend 282 passed; frontend 69 passed (11 arquivos). Não validado com a API real.
+
+## 2026-11-20 (4ª etapa) — Luiza (GPT-Live + WebRTC), fase 1: só voz, rota paralela
+- Novo `backend/voice/live.py`: `POST /api/voice-live/session` (troca SDP com `POST /v1/live/sessions`; chave só no servidor) e `POST /api/voice-live/stop` (métricas de latência, sem conteúdo). Reusa `snapshot()` (cookie, permissão `voice`, MFA, roteiro aprovado, operação pausada), origem permitida, token `X-SDR-Token` do middleware e sessão única (900 s). Config: `GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`), chave `GF_VOICE_OPENAI_API_KEY` (existente). Ligado em `backend/main.py`.
+- Novo frontend: `liveVoice.ts` (WebRTC, data channel `oai-events`, eco/ruído do navegador, medição aproximada de latência), `LuizaLive.tsx` (aparece em Ligações quando a chave está configurada), ligado em `Voice.tsx`.
+- Realtime atual (`browser.py`, `browserVoice.ts`) INTACTO como reserva. CSP/permissões NÃO alteradas.
+- Testes: backend 275 passed (`test_voice_live.py`, 7 testes, 1 red→green); frontend 66/67 (3 novos em `liveVoice.test.ts`; 1 timeout de agenda por carga, passa isolado), build OK.
+- Não testado: qualquer chamada real ao GPT-Live, áudio real, CSP com WebRTC no navegador. `chmod u+w frontend/src` (autorizado).
+
+## 2026-11-20 (3ª etapa) — Ajuste configurável de VAD e papel pt-BR
+- `backend/voice/browser.py`: `vad_silence_ms()` lê `GF_VOICE_VAD_SILENCE_MS` (limite 400–2000, padrão 1200); a sessão e o log de latência usam o valor efetivo. Prompt do modo teste ganha papel "profissional brasileiro, sotaque neutro de São Paulo".
+- Novo `backend/tests/test_voice_tuning.py` (red→green). Backend: 268 passed. Servidor precisa reiniciar.
+- Não testado: efeito real na latência e na naturalidade.
+
+## 2026-11-20 (2ª etapa) — Isolamento do security.log e conferência do patch
+- `backend/security.py`: caminho do log configurável por `GF_SECURITY_LOG` (padrão inalterado). `verificar_testes_offline.py` e `backend/tests/conftest.py` apontam para diretório temporário. Novo `backend/tests/test_security_log_isolation.py`.
+- Copiados para `backend/tests/`: `conftest.py`, `test_voice_fluidity.py` (faltavam).
+- `chmod u+w` em `backend`, `backend/tests`, `backend/voice` (autorizado).
+- Testes: backend 264 passed; frontend vitest 64 passed, build OK. Não testado: sessão de voz real.
+
+## 2026-11-20 — Fluidez do teste de voz (sem mudança de comportamento de segurança)
+Arquivos: `backend/voice/browser.py`, `verificar_testes_offline.py`; novos `backend/tests/conftest.py`, `backend/tests/test_voice_fluidity.py`. Backup dos originais: `backup_local/fluidez_baseline_20261120/`.
+
+- Baseline do eco passa a ignorar janelas com fala VAD; cai de imediato e sobe devagar; limiar com piso 0,12 e teto 0,25 (`barge_threshold`, `update_baseline`).
+- `is_playback_echo(..., near_end_loud)`: respostas de 1–2 palavras com nível claramente acima do vazamento do alto-falante não são eco.
+- Log de latência por turno e novos campos na linha de transcrição (somente métricas, sem conteúdo).
+- Log de eventos configurável por `GF_VOICE_EVENT_LOG`; testes gravam em diretório temporário (pytest via conftest, runner offline via variável).
+- Preservados: autenticação, MFA, origem, token, prazo absoluto, sessão única, limites de quadro, CSP, telefonia desativada.
+- Testes: 262 passed, 52 subtests (baseline 253). Red→green demonstrado no código original (baseline 0,358; `tudo bem` = eco).
+- Não testado: sessão real com provedor, frontend.

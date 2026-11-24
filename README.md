@@ -1,0 +1,64 @@
+# Grupo França — Plataforma comercial e SDR (Luiza)
+
+Plataforma interna (uso local, não SaaS) para contatos, funil, agenda, WhatsApp e a assistente virtual de voz **Luiza**.
+Backend FastAPI + SQLite; frontend React/TypeScript/Vite; ponte WhatsApp em Node.
+
+## Requisitos
+Python 3.13+, Node 20+, Chromium ou Firefox. Linux (Kali) é o ambiente de referência.
+
+## Instalação
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt            # produção
+pip install -r requirements-dev.txt        # testes
+(cd frontend && npm ci)
+(cd whatsapp_bridge && npm ci)             # só se usar WhatsApp
+```
+
+## Execução
+```bash
+export GF_SDR_DATA_DIR=~/GrupoFrancaSDR     # diretório de dados EXISTENTE (contém sdr.sqlite3); nunca um vazio
+(cd frontend && npm run build)
+python iniciar.py                           # http://127.0.0.1:8780 ; Ctrl+C para parar
+```
+Porta 8780 ocupada = outra instância rodando; pare-a antes (`ss -ltnp | grep 8780`).
+
+## Testes
+```bash
+python3 verificar_testes_offline.py         # backend, sem rede (unittest)
+(cd frontend && npm test && npm run build)  # vitest + tsc + vite
+```
+O runner redireciona `diagnostics/voice_events.log` e `diagnostics/security.log` para pastas temporárias
+(`GF_VOICE_EVENT_LOG`, `GF_SECURITY_LOG`).
+
+## Estrutura
+| Pasta/arquivo | Responsabilidade |
+|---|---|
+| `backend/main.py` | App FastAPI, middleware (sessão, origem, token), montagem das rotas |
+| `backend/team.py`, `mfa.py`, `security.py` | Usuários, sessões, permissões, MFA TOTP, cabeçalhos/CSP, rate limit, log de segurança |
+| `backend/commercial.py`, `core.py`, `franca_ai.py`, `workspace.py` | Leads, funil, cadências, SDR por texto |
+| `backend/google_accounts.py`, `calendar_view.py`, `whatsapp.py` | Integrações Google Agenda e WhatsApp |
+| `backend/voice/` | Voz (ver abaixo) |
+| `frontend/src/` | Interface (`App.tsx` navegação; `Platform.tsx`, `Workplace.tsx`, `Voice.tsx`, `LuizaLive.tsx`…) |
+| `diagnostics/` | Logs locais e sonda de microfone (não versionar conteúdo sensível) |
+| `PROJECT_STATUS.md`, `PENDING.md`, `CHANGELOG.md`, `DECISIONS.md`, `ARCHITECTURE.md`, `ROADMAP.md` | Estado, pendências e decisões vivas — leia antes de mexer |
+
+## Voz
+- **Luiza (GPT-Live, WebRTC)** — única opção de conversa pelo navegador. `backend/voice/live.py` + `frontend/src/liveVoice.ts` + `LuizaLive.tsx`.
+- `session_gate.py`: quem pode iniciar (cookie, permissão `voice`, MFA, roteiro aprovado, operação pausada), origens aceitas, erros sem segredos.
+- `events_log.py`: log de eventos só com metadados.
+- Telefonia (Twilio): `stream.py`, `public.py`, `worker.py`, `providers.py`, `store.py` — **desativada** (`voice_control.enabled=0`, `TELEPHONY_HOLD`).
+
+### Como a Luiza conversa (sem expor credenciais)
+1. O navegador pede o microfone e cria uma oferta WebRTC (SDP) com um canal de dados `oai-events`.
+2. A oferta vai para `POST /api/voice-live/session` do **nosso** servidor (com cookie e `X-SDR-Token`).
+3. O servidor valida a sessão e chama `POST https://api.openai.com/v1/live/sessions` com a chave **do servidor**; devolve só o SDP de resposta e um `cid`.
+4. O áudio flui navegador ↔ OpenAI. Ao encerrar, `POST /api/voice-live/stop` registra tipos de evento e latências (nunca falas).
+A chave nunca chega ao navegador. Configuração (variáveis de ambiente do processo do servidor): `GF_VOICE_OPENAI_API_KEY` (obrigatória),
+`GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`). Veja `GUIA_TESTE_VOZ_NAVEGADOR.md`.
+
+## Manutenção
+- Antes de alterar: leia `ARCHITECTURE.md`, `DECISIONS.md` e `PENDING.md`; escreva o teste que falha primeiro.
+- Não relaxe CSP, origem, token, MFA, prazo absoluto de sessão nem sessão única de voz sem registrar em `DECISIONS.md`.
+- Validação semântica de data/hora falada está **bloqueada** (ver `PROGRESSO_SDR.md`).
+- Arquivos grandes candidatos a divisão futura (não alterados por falta de necessidade comprovada): `Platform.tsx`, `commercial.py`, `Workplace.tsx`, `voice/store.py`, `Voice.tsx`.

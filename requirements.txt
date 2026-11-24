@@ -1,0 +1,9 @@
+fastapi==0.121.2
+argon2-cffi==25.1.0
+pyotp==2.9.0
+uvicorn==0.38.0
+cryptography==46.0.7
+twilio==9.12.0
+websockets==15.0.1
+phonenumbers==9.0.42
+tzdata==2026.6
