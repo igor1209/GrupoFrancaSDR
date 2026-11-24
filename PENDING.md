@@ -11,7 +11,7 @@
 - Frontend: vitest 64 passed (re-run), build OK. Na 1ª execução, 1–2 testes de `VisualAgenda.test.tsx` estouraram 5 s sob carga; isolados e na re-execução passam (flaky por tempo, causa não investigada).
 
 ## 20/11 — 2ª sessão humana
-- Latência percebida ≈ 4,1 s no único turno limpo (ver `DIAGNOSTICO_FLUIDEZ_VOZ.md`). Falta reteste com `GF_VOICE_VAD_SILENCE_MS=800` e mais turnos (≥5 limpos, sem enfileirar respostas).
+- Latência percebida ≈ 4,1 s no único turno limpo (ver `docs/historico/DIAGNOSTICO_FLUIDEZ_VOZ.md`). Falta reteste com `GF_VOICE_VAD_SILENCE_MS=800` e mais turnos (≥5 limpos, sem enfileirar respostas).
 - Voz robótica: instrução de papel brasileiro adicionada, NÃO validada. Decisão de provedor/voz (GPT-Live `bossa`/`tempo`, ou TTS externo) pendente de Igor.
 - `security.log` cresceu +2 linhas durante o uso real do servidor (esperado; não são testes).
 
@@ -40,5 +40,5 @@
 4. **Repositório**: Igor decidiu (20/11) que a árvore ativa é a fonte de verdade. Falta confirmar remoto/commits (`.git` sem `config` legível); nenhum pull/push feito. Sincronizar o clone `GRUPO-FRANCA-CLOUD` só com autorização.
 5. **BLOQUEADO — validação semântica de data/hora falada**: Igor decidiu (20/11) manter bloqueada. Não reaplicar.
 6. **Telefonia real**: sem credenciais Twilio/OpenAI configuradas para chamada, número de origem, URL pública HTTPS/WSS, orçamento verificado. NÃO VALIDADO; não executar sem autorização.
-9. Servidor em 8780 pode estar anterior às alterações de segurança (`SECURITY_AUDIT.md`); reiniciar para aplicar esta etapa também.
+9. Servidor em 8780 pode estar anterior às alterações de segurança (`docs/historico/SECURITY_AUDIT.md`); reiniciar para aplicar esta etapa também.
 10. Ferramentas de análise estática (pip-audit, bandit, ruff, mypy, semgrep) não executadas.

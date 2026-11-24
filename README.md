@@ -55,10 +55,10 @@ O runner redireciona `diagnostics/voice_events.log` e `diagnostics/security.log`
 3. O servidor valida a sessão e chama `POST https://api.openai.com/v1/live/sessions` com a chave **do servidor**; devolve só o SDP de resposta e um `cid`.
 4. O áudio flui navegador ↔ OpenAI. Ao encerrar, `POST /api/voice-live/stop` registra tipos de evento e latências (nunca falas).
 A chave nunca chega ao navegador. Configuração (variáveis de ambiente do processo do servidor): `GF_VOICE_OPENAI_API_KEY` (obrigatória),
-`GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`). Veja `GUIA_TESTE_VOZ_NAVEGADOR.md`.
+`GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`). Veja `docs/historico/GUIA_TESTE_VOZ_NAVEGADOR.md`.
 
 ## Manutenção
 - Antes de alterar: leia `ARCHITECTURE.md`, `DECISIONS.md` e `PENDING.md`; escreva o teste que falha primeiro.
 - Não relaxe CSP, origem, token, MFA, prazo absoluto de sessão nem sessão única de voz sem registrar em `DECISIONS.md`.
-- Validação semântica de data/hora falada está **bloqueada** (ver `PROGRESSO_SDR.md`).
+- Validação semântica de data/hora falada está **bloqueada** (ver `docs/historico/PROGRESSO_SDR.md`).
 - Arquivos grandes candidatos a divisão futura (não alterados por falta de necessidade comprovada): `Platform.tsx`, `commercial.py`, `Workplace.tsx`, `voice/store.py`, `Voice.tsx`.
