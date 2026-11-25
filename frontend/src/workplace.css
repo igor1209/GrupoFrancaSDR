@@ -1,33 +1,36 @@
 /* Grupo França: fixed black identity and compact operational views. */
-:root,
-:root[data-theme="dark"] {
-  --bg: #000;
-  --surface: #0c0c0c;
-  --surface-soft: #141414;
-  --ink: #f1f1f1;
-  --muted: #a0a0a7;
-  --border: #27272b;
-  --blue: #aa8af0;
-  --green: #28bf8b;
-  --violet: #aa8af0;
-  --amber: #dfba56;
+/* Grupo França: Apple-style light workspace; the sidebar keeps the brand's dark identity. */
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --surface-soft: #f0f0f3;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --border: #d2d2d7;
+  --blue: #0071e3;
+  --link: #0066cc;
+  --green: #248a3d;
+  --violet: #5e5ce6;
+  --amber: #b86e00;
   --shadow: none;
-  color-scheme: dark;
-  background: #000;
+  --radius: 8px;
+  --pill: 980px;
+  color-scheme: light;
+  background: var(--bg);
   color: var(--ink);
 }
 body,
 .app-shell,
 .main-shell,
 main {
-  background: #000;
+  background: var(--bg);
   color: var(--ink);
 }
 .sidebar {
   width: 218px;
   padding: 24px 12px 0;
-  background: #111;
-  border-right: 1px solid #252525;
+  background: #1d1d1f;
+  border-right: 0;
   color: #c6c6cc;
 }
 .main-shell {
@@ -39,13 +42,13 @@ main {
   padding: 0 16px 22px;
   margin: 0 0 12px;
   border-bottom: 1px solid #242424;
-  background: #000;
+  background: #1d1d1f;
   justify-content: flex-start;
 }
 .official-logo,
 .sidebar-logo {
   filter: none !important;
-  background: #000 !important;
+  background: #1d1d1f !important;
   object-fit: contain;
 }
 .sidebar .sidebar-logo {
@@ -67,7 +70,7 @@ main {
   gap: 11px;
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius);
   color: #d4d4d8;
   font-size: 12px;
   text-align: left;
@@ -78,8 +81,8 @@ main {
   color: #fff;
 }
 .sidebar nav button.active {
-  background: #b494f5;
-  color: #080808;
+  background: var(--blue);
+  color: #fff;
   box-shadow: none;
   font-weight: 600;
 }
@@ -138,12 +141,12 @@ main {
 .topbar {
   height: 62px;
   padding: 0 30px;
-  border-bottom: 1px solid #202023;
-  background: #060606;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-soft);
 }
 .breadcrumbs b {
   font-size: 12px;
-  color: #cfcfd4;
+  color: var(--ink);
 }
 main {
   padding: 26px 30px;
@@ -167,31 +170,31 @@ h3 {
 }
 .card,
 .info-banner {
-  background: #0c0c0c;
-  border: 1px solid #28282c;
-  border-radius: 11px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   box-shadow: none;
 }
 .card h2,
 .card h3 {
-  color: #eee;
+  color: var(--ink);
 }
 .card p {
-  color: #a3a3aa;
+  color: var(--ink);
 }
 .btn {
-  background: #131313;
+  background: var(--surface-soft);
   border-color: #303036;
-  color: #e8e8ed;
+  color: var(--ink);
   box-shadow: none !important;
 }
 .btn:hover:not(:disabled) {
-  background: #202023;
+  background: var(--surface-soft);
   border-color: #5a506d;
 }
 .btn.primary {
-  background: #b494f5;
-  border-color: #b494f5;
+  background: var(--blue);
+  border-color: var(--blue);
   color: #100a1c;
 }
 .btn.primary:hover:not(:disabled) {
@@ -199,7 +202,7 @@ h3 {
   border-color: #c6acf9;
 }
 .btn.text {
-  color: #bda3ee;
+  color: var(--ink);
   background: transparent;
 }
 .btn.icon {
@@ -208,23 +211,23 @@ h3 {
 input,
 textarea,
 select {
-  background: #101010;
-  color: #efeff3;
+  background: var(--surface-soft);
+  color: var(--ink);
   border-color: #303034;
   font-size: 12px;
 }
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: #b494f5;
-  box-shadow: 0 0 0 2px #b494f518;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue)18;
 }
 label {
-  color: #d9d9e0;
+  color: var(--ink);
 }
 input::placeholder,
 textarea::placeholder {
-  color: #7f7f89;
+  color: var(--ink);
 }
 .avatar {
   background: #252329;
@@ -232,57 +235,57 @@ textarea::placeholder {
   border: 1px solid #343039;
 }
 .status {
-  background: #202025;
-  color: #c8c8d0;
+  background: var(--surface-soft);
+  color: var(--ink);
   border: 1px solid #303039;
 }
 .status.blue,
 .status.violet {
-  color: #ccb5fa;
-  background: #251c36;
+  color: var(--ink);
+  background: var(--surface-soft);
 }
 .status.green {
-  background: #102a21;
-  color: #78d5b2;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 .status.amber {
-  background: #2b2416;
-  color: #e2c57f;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 .status.red {
-  background: #2d151b;
-  color: #f19caa;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 .empty {
   padding: 35px 15px;
   background: transparent;
 }
 .empty h3 {
-  color: #b9b9c2;
+  color: var(--ink);
 }
 .empty p {
   font-size: 11px;
 }
 .empty-icon {
-  color: #82828b;
-  background: #19191d;
+  color: var(--ink);
+  background: var(--surface-soft);
 }
 .table-wrap {
   overflow-x: auto;
 }
 table th {
-  background: #101012;
-  color: #9696a1;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 table td {
-  border-color: #242428;
-  color: #d6d6de;
+  border-color: var(--border);
+  color: var(--ink);
 }
 table tbody tr:hover {
-  background: #131316;
+  background: var(--surface-soft);
 }
 .toolbar {
-  border-color: #29292d;
+  border-color: var(--border);
   background: transparent;
 }
 .data-note {
@@ -320,11 +323,11 @@ table tbody tr:hover {
 .work-stats article svg {
   grid-column: 2;
   grid-row: 1;
-  color: #b89ae9;
+  color: var(--ink);
 }
 .work-stats article > span {
   font-size: 11px;
-  color: #a8a8b2;
+  color: var(--ink);
   grid-column: 1;
   grid-row: 1;
 }
@@ -332,7 +335,7 @@ table tbody tr:hover {
   font-size: 28px;
   line-height: 1;
   grid-column: 1/-1;
-  color: #f4f4f7;
+  color: var(--ink);
   letter-spacing: -1px;
 }
 .work-home-grid {
@@ -364,15 +367,15 @@ table tbody tr:hover {
 .funnel-track {
   flex: 1;
   height: 9px;
-  background: #202024;
-  border-radius: 4px;
+  background: var(--surface-soft);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .funnel-track i {
   display: block;
   height: 100%;
   background: #aa8ae2;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .work-list-row {
   display: flex;
@@ -381,7 +384,7 @@ table tbody tr:hover {
   width: 100%;
   padding: 14px 0;
   border: 0;
-  border-bottom: 1px solid #252529;
+  border-bottom: 1px solid var(--border);
   background: none;
   text-align: left;
 }
@@ -400,16 +403,16 @@ table tbody tr:hover {
   margin-top: 4px;
 }
 .count-badge {
-  background: #29252f;
-  color: #cfb9f4;
+  background: var(--surface-soft);
+  color: var(--ink);
   font-size: 11px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .work-tabs {
   display: flex;
   gap: 6px;
-  border-bottom: 1px solid #27272e;
+  border-bottom: 1px solid var(--border);
   margin-bottom: 22px;
   overflow: auto;
 }
@@ -418,13 +421,13 @@ table tbody tr:hover {
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: #9696a0;
+  color: var(--ink);
   white-space: nowrap;
   font-size: 12px;
 }
 .work-tabs button.active {
-  color: #d3baff;
-  border-bottom-color: #b494f5;
+  color: var(--ink);
+  border-bottom-color: var(--blue);
 }
 .work-filter {
   margin-bottom: 20px;
@@ -450,12 +453,12 @@ table tbody tr:hover {
   margin-top: 10px;
 }
 .work-explanation summary {
-  color: #aaa;
+  color: var(--ink);
   cursor: pointer;
 }
 .work-permissions {
   border: 1px solid #303036;
-  border-radius: 8px;
+  border-radius: var(--radius);
   margin-top: 18px;
   padding: 14px;
   display: grid;
@@ -484,8 +487,8 @@ table tbody tr:hover {
 }
 .sales-column {
   border: 1px solid #38333f;
-  border-radius: 10px;
-  background: #090909;
+  border-radius: var(--radius);
+  background: var(--surface-soft);
   min-height: 57vh;
   overflow: hidden;
 }
@@ -494,7 +497,7 @@ table tbody tr:hover {
   align-items: center;
   justify-content: space-between;
   padding: 17px 14px;
-  border-bottom: 1px solid #242428;
+  border-bottom: 1px solid var(--border);
 }
 .sales-column > header > span {
   display: flex;
@@ -504,8 +507,8 @@ table tbody tr:hover {
 }
 .sales-column > header > b {
   font-size: 11px;
-  border-radius: 5px;
-  background: #252129;
+  border-radius: var(--radius);
+  background: var(--surface-soft);
   padding: 3px 8px;
 }
 .sales-column.blue {
@@ -535,8 +538,8 @@ table tbody tr:hover {
 .sales-lead {
   padding: 13px;
   border: 1px solid #303035;
-  border-radius: 9px;
-  background: #121212;
+  border-radius: var(--radius);
+  background: var(--surface-soft);
   display: grid;
   gap: 7px;
   cursor: grab;
@@ -558,10 +561,10 @@ table tbody tr:hover {
   font-size: 12px;
 }
 .sales-lead-title button:hover {
-  color: #c7a6fd;
+  color: var(--ink);
 }
 .sales-lead-title svg {
-  color: #777;
+  color: var(--muted);
 }
 .sales-lead small {
   font-size: 10px;
@@ -570,11 +573,11 @@ table tbody tr:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid #26262b;
+  border-top: 1px solid var(--border);
   margin-top: 6px;
   padding-top: 4px;
   font-size: 10px;
-  color: #a5a5ad;
+  color: var(--ink);
 }
 .sales-lead select {
   width: 100%;
@@ -585,14 +588,14 @@ table tbody tr:hover {
   opacity: 0.4;
 }
 .sales-column.drop-target {
-  background: #20182f;
+  background: var(--surface-soft);
   box-shadow: inset 0 0 0 1px #ad87ed;
 }
 .sales-empty {
   font-size: 11px;
   text-align: center;
   padding: 30px 0;
-  color: #777;
+  color: var(--muted);
 }
 .tiny-dot {
   width: 7px;
@@ -619,15 +622,15 @@ table tbody tr:hover {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: #000;
+  background: var(--surface);
 }
 .access-card {
   width: 410px;
   max-width: 100%;
-  border: 1px solid #29292d;
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 32px;
-  background: #0a0a0a;
+  background: var(--surface-soft);
 }
 .access-logo {
   display: block;
@@ -642,7 +645,7 @@ table tbody tr:hover {
   margin-bottom: 12px;
 }
 .access-title svg {
-  color: #ba9bf1;
+  color: var(--ink);
 }
 .access-title h1 {
   font-size: 22px;
@@ -664,8 +667,8 @@ table tbody tr:hover {
   margin-top: 4px;
 }
 dialog {
-  background: #111;
-  color: #eee;
+  background: var(--surface-soft);
+  color: var(--ink);
   border-color: #34343a;
 }
 dialog::backdrop {
@@ -687,7 +690,7 @@ dialog .work-permissions label {
 .advanced-agent > summary {
   cursor: pointer;
   font-size: 12px;
-  color: #bbb;
+  color: var(--ink);
 }
 .advanced-agent > .page-heading {
   display: none;
@@ -699,8 +702,8 @@ dialog .work-permissions label {
   flex-wrap: wrap;
 }
 .gf-letter {
-  background: #101010;
-  border-color: #29292e;
+  background: var(--surface-soft);
+  border-color: var(--border);
 }
 .gf-letter > small {
   display: block;
@@ -711,56 +714,56 @@ dialog .work-permissions label {
   overflow-wrap: anywhere;
 }
 .gf-error {
-  color: #f59ba9 !important;
+  color: var(--ink) !important;
 }
 .conversation-top,
 .conversation-notice,
 .composer,
 .conversation-list,
 .contact-details {
-  background: #0b0b0b !important;
+  background: var(--surface-soft) !important;
   border-color: #303036 !important;
 }
 .conversation-pane,
 .message-area,
 .message-area .messages {
-  background: #101010 !important;
+  background: var(--surface-soft) !important;
 }
 .conversation-contacts .active {
-  background: #24202d !important;
+  background: var(--surface-soft) !important;
 }
 .message {
-  background: #17171b !important;
-  color: #e8e8ed;
+  background: var(--surface-soft) !important;
+  color: var(--ink);
   border-color: #323238 !important;
 }
 .message.user {
-  background: #282035 !important;
+  background: var(--surface-soft) !important;
 }
 .message p {
-  color: #e1e1e7 !important;
+  color: var(--ink) !important;
 }
 .message small {
-  color: #9e93ae !important;
+  color: var(--ink) !important;
 }
 .contact-details textarea,
 .composer textarea {
-  background: #111 !important;
-  color: #eee !important;
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
 }
 .btn.latest-messages {
-  background: #322444;
+  background: var(--surface-soft);
   border-color: #6f548d;
-  color: #e2d2ff;
+  color: var(--ink);
 }
 [data-theme="dark"] .card,
 [data-theme="dark"] .toolbar,
 [data-theme="dark"] dialog {
-  background: #0c0c0c;
-  border-color: #2c2c31;
+  background: var(--surface-soft);
+  border-color: var(--border);
 }
 [data-theme="dark"] .topbar {
-  background: #050505;
+  background: var(--surface);
 }
 [data-theme="dark"] .sidebar {
   background: #111;
@@ -768,17 +771,17 @@ dialog .work-permissions label {
 [data-theme="dark"] input,
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
-  background: #111;
-  color: #eee;
+  background: var(--surface-soft);
+  color: var(--ink);
   border-color: #33333a;
 }
 [data-theme="dark"] .btn.primary {
-  background: #b494f5;
-  border-color: #b494f5;
+  background: var(--blue);
+  border-color: var(--blue);
   color: #100a1c;
 }
 [data-theme="dark"] .sidebar nav button.active {
-  background: #b494f5;
+  background: var(--blue);
   color: #100a1c;
 }
 @media (min-width: 761px) {
@@ -846,12 +849,12 @@ dialog .work-permissions label {
 }
 .contact-filters {
   padding: 15px 18px;
-  border-bottom: 1px solid #29292e;
+  border-bottom: 1px solid var(--border);
 }
 .contact-filters > summary {
   cursor: pointer;
   font-size: 12px;
-  color: #c9bedc;
+  color: var(--ink);
 }
 .contact-filters .gf-filters {
   padding: 15px 0 0;
@@ -879,7 +882,32 @@ dialog .work-permissions label {
 .luiza-funnel .work-title label{display:flex;gap:8px;align-items:center;font-size:12px}
 .stair{display:grid;gap:6px}
 .stair>div{display:grid;grid-template-columns:minmax(120px,max-content) 1fr auto;gap:10px;align-items:center;font-size:12px}
-.stair>div>i{display:block;height:22px;border-radius:6px;background:var(--blue)}
-.stair>div:nth-child(2)>i{background:#8b6ff5}
+.stair>div>i{display:block;height:22px;border-radius:var(--radius);background:var(--blue)}
+.stair>div:nth-child(2)>i{background:var(--violet)}
 .stair>div:nth-child(3)>i{background:var(--green,#1f9d6b)}
-.temp-frio b{color:#6ea8ff}.temp-morno b{color:#f2b34a}.temp-quente b{color:var(--green,#1f9d6b)}
+.temp-frio b{color:var(--ink)}.temp-morno b{color:var(--ink)}.temp-quente b{color:var(--green,var(--muted))}
+
+/* ---- Apple system: one blue action, pills for controls, 8px panels, no elevation ---- */
+h1 { font-weight: 600; letter-spacing: -0.022em; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.card .card { background: var(--bg); border-color: transparent; }
+.btn { border-radius: var(--pill); }
+.btn.primary { background: var(--blue); background-image: none; border-color: var(--blue); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #0077ed; }
+.status, .count-badge { border-radius: var(--pill); }
+input, select, textarea { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); outline: none; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+*:not(:focus):not(:focus-visible) { box-shadow: none !important; }
+.welcome-banner, .calendar-event.busy { background-image: none; }
+.sidebar nav button.active { background: var(--blue); background-image: none; color: #fff; }
+.sidebar nav button.active span, .sidebar nav button.active svg { color: #fff; }
+.sidebar .account b { color: #f5f5f7; }
+.sidebar .account small { color: #a1a1a6; }
+.sidebar nav button.active:hover:not(:disabled) { background: var(--blue); color: #fff; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
+label { font-size: 12px; }
+.startup { background: var(--bg); color: var(--ink); }
+.access-logo, .startup-logo { filter: brightness(0) !important; background: transparent !important; }
+.access-card { border: 1px solid var(--border); background: var(--surface); }
+.access-screen { background: var(--bg); }

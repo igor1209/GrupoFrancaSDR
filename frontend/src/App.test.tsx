@@ -75,7 +75,7 @@ it('creates a contact and opens its record without an internal conversation',asy
 });
 it('retains assistant settings across pages and uses a fixed dark theme',async()=>{
  const {calls}=setup();render(<App/>);await screen.findByRole('heading',{name:'Visão geral'});
- expect(document.documentElement.dataset.theme).toBe('dark');
+ expect(document.documentElement.dataset.theme).toBe('light');
  expect(screen.queryByRole('button',{name:'Ativar tema claro'})).toBeNull();
  const nav=within(screen.getByRole('navigation',{name:'Menu principal'}));
  await userEvent.click(nav.getByRole('button',{name:'Configuração'}));

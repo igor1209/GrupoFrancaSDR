@@ -34,7 +34,7 @@ export function LuizaLive({keyStatus,leads=[]}:{keyStatus:'configurada'|'ausente
     {latency!==null&&<p aria-label="Latência aproximada">Última resposta: ≈ {latency} ms após sua fala (medida no navegador)</p>}
     {heard&&<p aria-label="Última fala reconhecida">Você disse: {heard}</p>}
     <div className="gf-actions">
-      <button className="btn" disabled={active||keyStatus!=="configurada"} onClick={start}>Iniciar conversa com a Luiza</button>
+      <button className="btn primary" disabled={active||keyStatus!=="configurada"} onClick={start}>Iniciar conversa com a Luiza</button>
       <button className="btn" disabled={!active} onClick={()=>void session.current?.stop()}>Encerrar conversa com a Luiza</button>
     </div>
   </section>;
