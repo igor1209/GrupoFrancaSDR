@@ -129,3 +129,35 @@ it('leaves delegations to the server when the server runs the tools',async()=>{
   expect(send).not.toHaveBeenCalled();
   await s.stop();
 });
+
+it('measures the delay of every turn even when the reply transcript arrives before the audio is audible',async()=>{
+  vi.useFakeTimers();
+  try{
+    const e=env();let loud=false;
+    vi.stubGlobal('Audio',class{autoplay=false;srcObject:unknown=null;play=async()=>{};});
+    vi.stubGlobal('AudioContext',class{
+      createAnalyser(){return {fftSize:512,getByteTimeDomainData:(a:Uint8Array)=>a.fill(loud?230:128)};}
+      createMediaStreamSource(){return {connect(){}};}
+      close=async()=>{};
+    });
+    const s=new LiveVoiceSession(()=>{},()=>{});
+    await s.start();
+    (e.pcs[0].ontrack as (x:unknown)=>void)({streams:[{}]});
+    const say=(type:string)=>e.channels[0].onmessage?.({data:JSON.stringify({type,delta:'x'})});
+    for(let turn=0;turn<2;turn++){
+      loud=false;
+      say('session.input_transcript.delta');
+      await vi.advanceTimersByTimeAsync(400);
+      say('session.output_transcript.delta');   // text arrives first...
+      await vi.advanceTimersByTimeAsync(400);
+      loud=true;                                  // ...then the sound
+      await vi.advanceTimersByTimeAsync(100);
+      loud=false;
+      await vi.advanceTimersByTimeAsync(200);
+    }
+    await s.stop();
+    const stop=(api as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(c=>c[0]==='/api/voice-live/stop').pop()!;
+    expect(stop[1].latency_ms).toHaveLength(2);
+    expect(stop[1].latency_ms[0]).toBeGreaterThanOrEqual(800);
+  }finally{vi.useRealTimers();}
+});

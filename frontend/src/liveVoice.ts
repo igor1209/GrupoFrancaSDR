@@ -33,6 +33,7 @@ export class LiveVoiceSession {
   private answered=0;
   private slowFlagged=false;
   private serverTools=false;
+  private replied=false;
 
   constructor(private notify:(n:LiveNotice)=>void,private onClosed:()=>void,private leadId?:number){}
 
@@ -84,7 +85,7 @@ export class LiveVoiceSession {
 
   /** True when the session was stopped by the stall limit. */
   private watchdog(){
-    if(this.lastInputAt===null||this.speaking)return false;
+    if(this.lastInputAt===null||this.replied||this.speaking)return false;
     const waited=Date.now()-this.lastInputAt;
     if(waited>=STALL_MS){
       this.mark('stalled');
@@ -140,9 +141,10 @@ export class LiveVoiceSession {
     if(event.type==='session.input_transcript.delta'){
       this.heard=(this.heard+(event.delta||'')).slice(-300);
       if(this.lastInputAt===null)this.mark('input_speech');
-      this.lastInputAt=Date.now();
+      this.lastInputAt=Date.now();this.replied=false;
     }else if(event.type==='session.output_transcript.delta'){
-      this.heard='';this.lastInputAt=null;this.slowFlagged=false;
+      // The reply text can arrive before its sound: keep the instant of the user's last words until it is heard.
+      this.heard='';this.replied=true;this.slowFlagged=false;
     }else if(event.type==='session.delegation.created'){
       // Without server tools nobody can run what the model asks, so answer truthfully and at once
       // instead of leaving it waiting (documented client delegation). With server tools the server answers.
