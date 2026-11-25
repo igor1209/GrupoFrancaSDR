@@ -23,4 +23,4 @@ Voz: **Luiza**, via OpenAI GPT-Live (`gpt-live-1.1`, voz `bossa`, WebRTC). Detal
 - Alterar de forma incremental, com teste que falha antes e passa depois. Não declarar teste passado sem executar. Áudio real só o usuário valida.
 - Não apagar: mover para `backup_local/` (ignorado pelo Git). Sem `pull`/`push` com `~/GRUPO-FRANCA-CLOUD`.
 - Backup Git: repositório privado `igor1209/GrupoFrancaSDR` (branch `main`).
-- Armadilhas: `backend*` e `frontend/src` podem estar somente leitura (pedir `chmod u+w`); `voice/api.py` e `atualizar_instalacao.py` usam CRLF; testes fazem `patch` de `voice.api.instant` (não remover o import).
+- Armadilhas: `backend*` e `frontend/src` podem estar somente leitura (pedir `chmod u+w`); `voice/api.py` e `tests/test_instalacao_voz.py` usam CRLF; testes fazem `patch` de `voice.api.instant` (não remover o import).

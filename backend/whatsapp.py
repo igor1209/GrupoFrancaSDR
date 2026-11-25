@@ -64,7 +64,7 @@ class Bridge:
         with self.lock:
             if self.process and self.process.poll() is None:return
             if not shutil.which('node') or not (self.root/'whatsapp_bridge/node_modules/whatsapp-web.js').exists():
-                raise ValueError('Execute configurar_whatsapp.bat e reinicie a plataforma para instalar o conector.')
+                raise ValueError('Execute npm ci na pasta whatsapp_bridge e reinicie a plataforma para instalar o conector.')
             import os
             env={**os.environ,'GF_WA_SESSION_DIR':str(self.base/'whatsapp_sessions')}
             flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0

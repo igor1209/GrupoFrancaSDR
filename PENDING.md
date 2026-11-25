@@ -3,7 +3,7 @@
 
 ## Enxugamento (24/11)
 - Pendente: mover `arquivo_local` (154 MB), `backup_local` (62 MB) e backups da pasta pai para fora do projeto, depois do reteste da Luiza.
-- Pendente (aguarda decisão): reorganizar os 17 scripts da raiz em `scripts/`; `ruff` em `requirements-dev.txt`; `chmod u+w` para limpar `__pycache__`.
+- Pendente (aguarda decisão): (decidido: scripts Python ficam na raiz); `ruff` em `requirements-dev.txt`; `chmod u+w` para limpar `__pycache__`.
 
 ## Corrigidos nesta etapa (aguardam reteste humano)
 - Limiar de interrupção contaminado pela fala do usuário (log: 0,3583). → NÃO VALIDADO por humano.

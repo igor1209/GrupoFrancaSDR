@@ -7,7 +7,8 @@
 - CSS: removidas regras de 37 classes sem uso (105 KB → 91 KB). Visual conferido pelo usuário: sem mudança.
 - Logs de diagnóstico antigos movidos para `backup_local/logs_antigos_20261124/`.
 - Mantidos de propósito: `instant` em `voice/api.py` (alvo de `patch` em 70 testes), scripts de linha de comando da raiz, telefonia desativada, `tzdata`.
-- Testes: backend 240 OK, frontend 48 OK, build OK.
+- Removidos por serem só Windows (o sistema agora é Linux): 7 `.bat`, `Aplicar-Atualizacao.ps1` e `atualizar_instalacao.py` (+ 4 testes do instalador). Mensagem de `whatsapp.py` agora manda rodar `npm ci` em `whatsapp_bridge`. `Caddyfile.voice.example` e `LICENCAS_DEPENDENCIAS.txt` foram para `docs/`.
+- Testes: backend 236 OK, frontend 48 OK, build OK. Recuperáveis pelo commit `424d3a7` no GitHub.
 
 ## 2026-11-20 (6ª etapa) — Unificação da Luiza e remoção do teste antigo
 - Removidos: `backend/voice/browser.py` (rota WebSocket `/api/voice-browser/session`), `browser_policy.py`, `frontend/src/browserVoice.ts`, `BrowserVoiceTest.tsx(+test)`, `frontend/public/voice-capture.js` (movido para `diagnostics/` para a sonda de microfone), rota `/voice-capture.js`, e os testes `test_browser_voice.py`, `test_voice_fluidity.py`, `test_voice_tuning.py`. Backup completo em `backup_local/unificacao_luiza_20261120/`.
