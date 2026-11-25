@@ -396,3 +396,24 @@ class ConversationRecordTests(unittest.TestCase):
         self.assertEqual(stats["contacts"], 3)  # distinct contacts that talked to Luiza
         self.assertEqual(stats["qualified"], 2)  # any contact that told us something; "none" told nothing
         self.assertEqual(stats["temperatures"], {"frio": 1, "morno": 0, "quente": 1})
+
+
+class RealEnvironmentTests(unittest.TestCase):
+    def test_live_settings_come_from_the_process_environment_not_only_voice_variables(self):
+        """environment() only forwards GF_VOICE_*; GF_LIVE_* must still reach the route."""
+        import os
+        live._ACTIVE.clear()
+        app, seen, sidebands = FastAPI(), [], []
+        live.install(app, lambda: DBPATH, lambda: "tok", mock_client(seen=seen))
+        variables = {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000", "GF_LIVE_TOOLS": "1",
+                     "GF_LIVE_VOICE": "marin", "GF_LIVE_DELEGATE_MODEL": "gpt-x-1"}
+        with patch.dict(os.environ, variables), \
+                patch.object(live, "snapshot", return_value={"id": 7, "role": "manager", "version_id": 1, "content": CONTENT}), \
+                patch.object(live, "check_lead", lambda *a: None), \
+                patch.object(live, "start_sideband", lambda *a: sidebands.append(a)):
+            response = TestClient(app).post("/api/voice-live/session", json={"sdp": OFFER, "lead_id": 3}, headers=ORIGIN)
+        session = json.loads(seen[-1].content)["session"]
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(session["audio"]["output"]["voice"], "marin")
+        self.assertEqual(session["delegation"]["responses"]["model"], "gpt-x-1")
+        self.assertEqual(len(sidebands), 1)

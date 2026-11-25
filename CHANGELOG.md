@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-11-25 (13ª etapa) — Correção: GF_LIVE_* não chegavam à rota da Luiza
+- `environment()` só repassa `GF_VOICE_*`, então `GF_LIVE_TOOLS`, `GF_LIVE_DELEGATE_MODEL`, `GF_LIVE_MODEL` e `GF_LIVE_VOICE` eram ignorados (a sessão de 23:52 mostrou `tools=False` com a chave ligada). A rota agora lê `{**os.environ, **environment()}`. Teste novo usa o ambiente real (os anteriores o substituíam por um dicionário).
+- A conversa de 76 s foi gravada em `gf_voice_sessions` com o contato escolhido (confirmado no banco).
+
 ## 2026-11-24 (12ª etapa) — Painel da Luiza na Visão geral (visão do gerente)
 - Backend: `gf_voice_sessions` (uma linha por conversa: quando, quanto tempo, com quem; nunca a fala) gravada ao encerrar; `luiza_stats()` para 7/30/90 dias (conversas, +30 s, tempo, contatos, qualificados, temperatura); `state.luiza` só para o gerente. Qualificado = contato que disse ao menos uma informação; a temperatura (frio/morno/quente) indica a chance de fechar. O roteiro da Luiza ganhou tratamento de excelência para todos.
 - Frontend: `LuizaFunnel.tsx` na Visão geral (filtro de período, 4 cartões, funil em escada, 2 taxas, temperatura), no estilo do painel existente; nada do que existia foi removido.

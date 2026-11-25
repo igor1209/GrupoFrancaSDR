@@ -321,7 +321,7 @@ def install(app, path, token, http_factory=None):
             sdp = body.get("sdp") if isinstance(body, dict) else None
             if not isinstance(sdp, str) or not sdp.startswith("v=0") or len(sdp) > MAX_SDP_CHARS:
                 raise ValueError("Oferta WebRTC inválida.")
-            env = environment()
+            env = {**os.environ, **environment()}  # environment() only forwards GF_VOICE_*; GF_LIVE_* live in os.environ
             key = env.get("GF_VOICE_OPENAI_API_KEY")
             if not key:
                 raise ValueError("A chave OpenAI precisa estar configurada no servidor.")
