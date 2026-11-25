@@ -1,4 +1,5 @@
 """Luiza / GPT-Live WebRTC session exchange (no network, no real key)."""
+import json
 import unittest
 from unittest.mock import patch
 
@@ -149,7 +150,7 @@ class SlowProviderTests(unittest.IsolatedAsyncioTestCase):
 
         def slow_exchange(*args, **kwargs):
             time.sleep(0.5)
-            return ANSWER
+            return ANSWER, None
 
         with patch.object(live, "snapshot", return_value={"id": 7, "version_id": 1, "content": CONTENT}), \
                 patch.object(live, "environment", lambda: {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000"}), \
@@ -161,3 +162,142 @@ class SlowProviderTests(unittest.IsolatedAsyncioTestCase):
                 await task
         self.assertEqual(response.status_code, 200)
         self.assertLess(max(gaps), 0.25, "the event loop was blocked while waiting for OpenAI")
+
+
+FUNCTION_CALL = {"type": "response.event", "event_id": "evt_1", "delegation_id": "d1", "event": {
+    "type": "response.output_item.done",
+    "item": {"type": "function_call", "call_id": "call_1", "name": "record_result",
+             "arguments": '{"classification":"evaluating","summary":"Quer saber o preço antes.","next_action":"seller_review"}'}}}
+
+
+class ToolPayloadTests(unittest.TestCase):
+    def test_tools_only_appear_when_a_delegate_model_is_given(self):
+        plain = live.build_payload("gpt-live-1.1", "bossa", CONTENT, OFFER)
+        self.assertNotIn("delegation", plain["session"])
+        self.assertIn("NÃO HÁ FERRAMENTAS", plain["session"]["instructions"])
+        tooled = live.build_payload("gpt-live-1.1", "bossa", CONTENT, OFFER, delegate="gpt-5.6-terra")
+        delegation = tooled["session"]["delegation"]
+        self.assertEqual(delegation["type"], "responses")
+        self.assertEqual(delegation["responses"]["model"], "gpt-5.6-terra")
+        self.assertEqual([tool["name"] for tool in delegation["responses"]["tools"]], ["record_result"])
+        self.assertNotIn("NÃO HÁ FERRAMENTAS", tooled["session"]["instructions"])
+        self.assertIn("record_result", tooled["session"]["instructions"])
+
+    def test_tools_are_off_unless_enabled_and_model_is_validated(self):
+        self.assertIsNone(live.delegate_model({}))
+        self.assertEqual(live.delegate_model({"GF_LIVE_TOOLS": "1"}), "gpt-5.6-terra")
+        self.assertEqual(live.delegate_model({"GF_LIVE_TOOLS": "1", "GF_LIVE_DELEGATE_MODEL": "gpt-x-1"}), "gpt-x-1")
+        with self.assertRaises(ValueError):
+            live.delegate_model({"GF_LIVE_TOOLS": "1", "GF_LIVE_DELEGATE_MODEL": "bad model!"})
+
+
+class ToolExecutionTests(unittest.TestCase):
+    def test_finished_function_call_is_answered_and_other_events_are_ignored(self):
+        calls = []
+        replies = live.tool_replies(FUNCTION_CALL, lambda name, args: calls.append((name, args)) or {"ok": True})
+        self.assertEqual(calls[0][0], "record_result")
+        self.assertEqual(calls[0][1]["classification"], "evaluating")
+        self.assertEqual(replies[0]["item"]["type"], "function_call_output")
+        self.assertEqual(replies[0]["item"]["call_id"], "call_1")
+        self.assertEqual(replies[1]["type"], "response.create")
+        self.assertEqual(live.tool_replies({"type": "session.usage.updated"}, lambda *a: {}), [])
+
+    def test_unknown_tool_and_bad_arguments_never_reach_the_database(self):
+        runner = live.tool_runner("db", {"id": 1, "role": "manager"}, 5)
+        self.assertFalse(runner("delete_everything", {})["ok"])
+        self.assertFalse(runner("record_result", {"classification": "qualified"})["ok"])
+        self.assertFalse(runner("record_result", None)["ok"])
+
+    def test_result_is_stored_as_a_seller_suggestion_and_changes_nothing_else(self):
+        import tempfile
+        from pathlib import Path
+        from backend.team import TeamStore
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sdr.sqlite3"
+            store = TeamStore(path)
+            lid = store.create("Ana", "Loja Ana", "ana@example.test")
+            before, count = dict(store.lead(lid)), len(store.messages(lid))
+            store.db.close()
+            args = {"classification": "evaluating", "summary": "Quer saber o preço antes.", "next_action": "seller_review"}
+            self.assertTrue(live.tool_runner(path, {"id": 1, "role": "manager"}, lid)("record_result", args)["ok"])
+            denied = live.tool_runner(path, {"id": 99, "role": "seller"}, lid)("record_result", args)
+            store = TeamStore(path)
+            after, messages = dict(store.lead(lid)), store.messages(lid)
+            store.db.close()
+        self.assertFalse(denied["ok"])
+        self.assertEqual(len(messages), count + 1)
+        self.assertIn("Quer saber o preço", messages[-1]["text"])
+        self.assertEqual(after["phase"], before["phase"])
+
+
+class FakeSocket:
+    def __init__(self, events):
+        self.events, self.sent = [json.dumps(e) for e in events], []
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    def __aiter__(self):
+        async def generator():
+            for item in self.events:
+                yield item
+        return generator()
+
+    async def send(self, data):
+        self.sent.append(json.loads(data))
+
+
+class SidebandTests(unittest.IsolatedAsyncioTestCase):
+    async def test_replays_are_deduplicated_and_results_go_back_on_the_same_socket(self):
+        socket, seen = FakeSocket([FUNCTION_CALL, FUNCTION_CALL, {"type": "session.usage.updated"}]), []
+
+        def connect(url, **kwargs):
+            seen.append((url, kwargs))
+            return socket
+        ran = []
+        await live.sideband("sess_abc-1", "sk-test-key", lambda n, a: ran.append(n) or {"ok": True}, connect)
+        self.assertEqual(ran, ["record_result"])
+        self.assertEqual([m["type"] for m in socket.sent], ["response.item.create", "response.create"])
+        self.assertEqual(seen[0][0], "wss://api.openai.com/v1/live/sessions/sess_abc-1/attach")
+        self.assertEqual(seen[0][1]["additional_headers"], {"Authorization": "Bearer sk-test-key"})
+
+    async def test_session_id_from_the_provider_is_validated_before_building_the_url(self):
+        with self.assertRaises(ValueError):
+            await live.sideband("../../evil?x=", "k", lambda n, a: {}, lambda *a, **k: FakeSocket([]))
+
+
+class ToolRouteTests(unittest.TestCase):
+    def setUp(self):
+        live._ACTIVE.clear()
+        self.app, self.seen, self.sidebands = FastAPI(), [], []
+        live.install(self.app, lambda: "db", lambda: "tok", mock_client(seen=self.seen))
+        self.client = TestClient(self.app)
+        self.env = {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000", "GF_LIVE_TOOLS": "1"}
+        for target, value in (("snapshot", {"id": 7, "role": "manager", "version_id": 1, "content": CONTENT}),):
+            patcher = patch.object(live, target, return_value=value)
+            self.addCleanup(patcher.stop)
+            patcher.start()
+        for patcher in (patch.object(live, "environment", lambda: self.env),
+                        patch.object(live, "check_lead", lambda *a: None),
+                        patch.object(live, "start_sideband", lambda *a: self.sidebands.append(a))):
+            self.addCleanup(patcher.stop)
+            patcher.start()
+
+    def post(self, **extra):
+        return self.client.post("/api/voice-live/session", json={"sdp": OFFER, **extra}, headers=ORIGIN)
+
+    def test_delegation_is_sent_only_with_the_flag_and_a_selected_contact(self):
+        self.assertEqual(self.post().status_code, 200)
+        self.assertNotIn("delegation", json.loads(self.seen[-1].content)["session"])
+        live._ACTIVE.clear()
+        self.assertEqual(self.post(lead_id=5).status_code, 200)
+        self.assertIn("delegation", json.loads(self.seen[-1].content)["session"])
+        self.assertEqual(len(self.sidebands), 1)
+        live._ACTIVE.clear()
+        self.env.pop("GF_LIVE_TOOLS")
+        self.post(lead_id=5)
+        self.assertNotIn("delegation", json.loads(self.seen[-1].content)["session"])
+        self.assertEqual(len(self.sidebands), 1)

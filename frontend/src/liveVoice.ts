@@ -33,7 +33,7 @@ export class LiveVoiceSession {
   private answered=0;
   private slowFlagged=false;
 
-  constructor(private notify:(n:LiveNotice)=>void,private onClosed:()=>void){}
+  constructor(private notify:(n:LiveNotice)=>void,private onClosed:()=>void,private leadId?:number){}
 
   private say(status:string,extra:Partial<LiveNotice>={}){
     this.notify({status,elapsed:this.started?Math.round((Date.now()-this.started)/1000):0,...extra});
@@ -58,7 +58,7 @@ export class LiveVoiceSession {
       await pc.setLocalDescription(await pc.createOffer());
       await this.iceComplete(pc);
       this.say('Conectando à Luiza');
-      const answer=await api<{sdp:string;max_seconds:number;cid?:string}>('/api/voice-live/session',{sdp:pc.localDescription?.sdp});
+      const answer=await api<{sdp:string;max_seconds:number;cid?:string}>('/api/voice-live/session',{sdp:pc.localDescription?.sdp,...(this.leadId?{lead_id:this.leadId}:{})});
       if(this.closed)return;
       this.maxSeconds=answer.max_seconds||900;
       this.cid=answer.cid||'';

@@ -62,7 +62,8 @@ O comando `testes` redireciona `diagnostics/voice_events.log` e `diagnostics/sec
 3. O servidor valida a sessão e chama `POST https://api.openai.com/v1/live/sessions` com a chave **do servidor**; devolve só o SDP de resposta e um `cid`.
 4. O áudio flui navegador ↔ OpenAI. Ao encerrar, `POST /api/voice-live/stop` registra tipos de evento e latências (nunca falas).
 A chave nunca chega ao navegador. Configuração (variáveis de ambiente do processo do servidor): `GF_VOICE_OPENAI_API_KEY` (obrigatória),
-`GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`). Veja `docs/historico/GUIA_TESTE_VOZ_NAVEGADOR.md`.
+`GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`).
+Fase 2a (desligada por padrão): `GF_LIVE_TOOLS=1` + um contato escolhido na tela faz a Luiza delegar a um modelo de backend (`GF_LIVE_DELEGATE_MODEL`, padrão `gpt-5.6-terra`, o citado na documentação) e registrar uma **sugestão de qualificação** para o vendedor revisar (`record_result`). Não agenda, não envia mensagem e não altera o contato. Veja `docs/historico/GUIA_TESTE_VOZ_NAVEGADOR.md`.
 
 ## Manutenção
 - Antes de alterar: leia a seção Arquitetura abaixo e `ESTADO.md`; escreva o teste que falha primeiro.

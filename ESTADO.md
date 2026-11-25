@@ -78,7 +78,10 @@ Ver `PENDING.md`.
 - Causa NÃO provada (hipótese: delegação cliente sem resposta). Reteste humano: repita "Eu sou o CEO do Grupo França", depois 5 trocas e uma interrupção; envie as linhas `live event`/`live session` do log (cid). Se aparecer `delegation_answered` mas o travamento persistir, o formato de `session.thinking.append` está errado e precisa de verificação na documentação/erro `error` do canal.
 - Teste de ferramenta externa e timeouts por ferramenta (testes E/F do pedido) ficam para a fase 2: não existem ferramentas nesta rota.
 
-### Luiza GPT-Live (fase 1, aguardando teste humano)
+### Luiza fase 2 (ferramentas)
+- 2a qualificar (código pronto, desligado por padrão, NÃO validado com sessão real): ver CHANGELOG 10ª etapa. Próximo: reteste humano com `GF_LIVE_TOOLS=1`; depois 2b WhatsApp (envio só com consentimento e números permitidos) e 2c Google Calendar (depende de liberar o bloqueio de data/hora).
+
+### Luiza GPT-Live (fase 1, validada por Igor em 24/11)
 - NÃO VALIDADO ponta a ponta: nenhuma chamada real foi feita (sem gasto). Itens não confirmados na documentação oficial lida: formato exato do corpo de `POST /v1/live/sessions` (seguido o descrito na guia WebRTC), acesso da sua organização ao `gpt-live-1.1`, formato de function tools, gatilho de saudação inicial (a pessoa fala primeiro: "alô"), existência de eventos de fala/cancelamento (a documentação lida não lista), CSP/`media-src` com áudio remoto WebRTC (não alterada; verificar no console).
 - Barge-in no GPT-Live é do modelo (full duplex); não há `turn_detection`, eco ou cancelamento documentados. Nosso gate de eco/limiar NÃO se aplica a esta rota.
 - Fase 2 (após validar voz): ferramentas de CRM/agenda/handoff, formato de function call a confirmar. Telefonia continua desativada.

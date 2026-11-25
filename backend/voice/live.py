@@ -1,11 +1,17 @@
-"""Luiza: browser voice over OpenAI GPT-Live (WebRTC), phase 1 (voice only).
+"""Luiza: browser voice over OpenAI GPT-Live (WebRTC).
 
 The browser creates an SDP offer; this server exchanges it with POST /v1/live/sessions
 using the project key, which never leaves the server (documented flow:
 developers.openai.com/api/docs/guides/voice-webrtc?api=live). Authorization reuses the
 browser-test gates: session cookie, voice permission, MFA, approved script, paused
-operation. No telephony, no CRM tools in this phase. Metadata-only logging.
+operation. No telephony. Metadata-only logging.
+
+Phase 2a (off unless GF_LIVE_TOOLS=1 and a contact is selected): the model delegates tool calls to a
+backend model; this server runs them over the documented sideband WebSocket, so the key and the CRM
+never reach the browser. The only tool, record_result, leaves a suggestion for the seller to review:
+it never changes the contact, sends a message or books anything.
 """
+import asyncio
 from contextlib import closing
 import hashlib
 import json
@@ -20,11 +26,14 @@ import time
 import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from .. import mfa
 from ..security import LOCAL_ORIGINS, PrivateRotatingFileHandler
+from ..team import AccessError, TeamStore
 from .config import environment, prompt
+from .tools import MODELS
 
 # --- Event log: metadata only, never speech or secrets (diagnostics/voice_events.log) ---
 AUDIO_LOG = logging.getLogger("grupo_franca.voice_events")
@@ -87,12 +96,13 @@ def snapshot(path, cookie, enforce_idle=True):
                          (control["version_id"],)).fetchone()
         if not row or not row["approved_by"]:
             raise ValueError("O gerente precisa aprovar o roteiro e a base antes do teste.")
-        return {"id": user["id"], "version_id": row["id"], "content": json.loads(row["payload"])}
+        return {"id": user["id"], "role": user["role"], "version_id": row["id"], "content": json.loads(row["payload"])}
 
 
 LIVE_URL = "https://api.openai.com/v1/live/sessions"
 DEFAULT_MODEL = "gpt-live-1.1"
 DEFAULT_VOICE = "bossa"
+DEFAULT_DELEGATE = "gpt-5.6-terra"  # model named in the GPT-Live delegation docs; override with GF_LIVE_DELEGATE_MODEL
 # Voices listed for GPT-Live in the official guide (live-conversations, "Voice options") plus marin.
 LIVE_VOICES = {"bossa", "tempo", "marin"}
 MAX_SESSION_SECONDS = 900
@@ -117,6 +127,20 @@ LIMITES DESTA VERSÃO: conversa de teste no navegador, sem telefone, sem agenda 
 agendamento, envio, retorno ou registro no CRM; diga que o vendedor fará a conferência. Não invente dados.
 """
 
+# With tools (phase 2a) only the two paragraphs that forbid them change.
+TOOLS_RULE = """FERRAMENTA: record_result guarda, para o vendedor revisar, a sua sugestão de qualificação do contato. Use somente
+com o que o próprio interlocutor disse; nunca invente. Ela não agenda, não envia mensagem e não altera o contato.
+Cumprimentos, apresentações ("Eu sou o CEO do Grupo França"), "você me ouve?" e perguntas simples: responda na hora,
+sem ferramenta.
+"""
+TOOLS_LIMITS = """LIMITES: conversa de teste no navegador, sem telefone e sem agenda. Não confirme agendamento, envio ou retorno;
+diga que o vendedor fará a conferência. Não invente dados.
+"""
+LUIZA_TOOLS = (LUIZA.replace(LUIZA[LUIZA.index("NÃO HÁ"):LUIZA.index("Uma declaração")], TOOLS_RULE)
+               .replace(LUIZA[LUIZA.index("LIMITES DESTA"):], TOOLS_LIMITS))
+DELEGATE_INSTRUCTIONS = ("Você executa as tarefas de CRM da Luiza, assistente comercial do Grupo França. "
+                         "Chame record_result somente com o que o interlocutor disse. Responda em português.")
+
 
 def live_settings(env):
     model = env.get("GF_LIVE_MODEL") or DEFAULT_MODEL
@@ -128,10 +152,31 @@ def live_settings(env):
     return model, voice
 
 
-def build_payload(model, voice, version, sdp):
-    return {"session": {"model": model, "instructions": prompt(version) + LUIZA,
-                        "audio": {"output": {"voice": voice}}},
-            "transport": {"type": "webrtc", "sdp": sdp}}
+def delegate_model(env):
+    """None unless tools are explicitly enabled on the server."""
+    if env.get("GF_LIVE_TOOLS") != "1":
+        return None
+    model = env.get("GF_LIVE_DELEGATE_MODEL") or DEFAULT_DELEGATE
+    if not re.fullmatch(r"[\w.-]{1,60}", model):
+        raise ValueError("Modelo de delegação inválido na configuração do servidor.")
+    return model
+
+
+def tool_schema():
+    model, description = MODELS["record_result"]
+    schema = model.model_json_schema()
+    schema.pop("title", None)
+    return {"type": "function", "name": "record_result", "description": description, "parameters": schema}
+
+
+def build_payload(model, voice, version, sdp, delegate=None):
+    session = {"model": model, "instructions": prompt(version) + (LUIZA_TOOLS if delegate else LUIZA),
+               "audio": {"output": {"voice": voice}}}
+    if delegate:
+        session["delegation"] = {"type": "responses", "responses": {
+            "model": delegate, "instructions": DELEGATE_INSTRUCTIONS,
+            "tools": [tool_schema()], "tool_choice": "auto"}}
+    return {"session": session, "transport": {"type": "webrtc", "sdp": sdp}}
 
 
 def exchange(payload, key, client=None):
@@ -148,7 +193,93 @@ def exchange(payload, key, client=None):
     answer = (body.get("transport") or {}).get("sdp")
     if not isinstance(answer, str) or not answer.startswith("v=0"):
         raise ValueError("Resposta GPT-Live sem SDP válido.")
-    return answer
+    return answer, (body.get("session") or {}).get("id")
+
+
+def check_lead(path, user, lead_id):
+    store = TeamStore(path)
+    try:
+        store.require_lead(user, lead_id)
+    finally:
+        store.db.close()
+
+
+def tool_runner(path, user, lead_id):
+    """Run the model's tool calls with the identity and contact fixed when the session started."""
+    def run(name, arguments):
+        if name != "record_result" or not isinstance(arguments, dict):
+            return {"ok": False, "error": "Ferramenta ou argumentos inválidos."}
+        try:
+            args = MODELS[name][0].model_validate(arguments)
+        except ValidationError:
+            return {"ok": False, "error": "Argumentos não correspondem ao schema."}
+        store = TeamStore(path)
+        try:
+            store.require_lead(user, lead_id)
+            store.message(lead_id, "assistant",
+                          f"Luiza (voz) sugeriu: {args.classification}. {args.summary} Próxima ação sugerida: {args.next_action}.",
+                          "Luiza · sugestão para revisão do vendedor")
+        except (AccessError, ValueError) as error:
+            return {"ok": False, "error": str(error)}
+        finally:
+            store.db.close()
+        AUDIO_LOG.info("live tool record_result classification=%s", args.classification)
+        return {"ok": True, "status": "Registrado como sugestão para o vendedor revisar. Nada foi enviado ou agendado."}
+    return run
+
+
+def tool_replies(event, run):
+    """The events to send back for one sideband event: none unless it is a finished function call."""
+    inner = event.get("event") if event.get("type") == "response.event" else None
+    item = inner.get("item") if isinstance(inner, dict) and inner.get("type") == "response.output_item.done" else None
+    if not isinstance(item, dict) or item.get("type") != "function_call" or not isinstance(item.get("call_id"), str):
+        return []
+    try:
+        arguments = json.loads(item.get("arguments") or "{}")
+    except ValueError:
+        arguments = None
+    output = run(item.get("name"), arguments)
+    return [{"type": "response.item.create", "event_id": "result_" + item["call_id"][:60],
+             "item": {"type": "function_call_output", "call_id": item["call_id"], "output": json.dumps(output)}},
+            {"type": "response.create"}]
+
+
+async def sideband(session_id, key, run, connect=None, seconds=MAX_SESSION_SECONDS):
+    """Server-side channel of the session (documented 'attach'): runs tools, never the browser."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", str(session_id)):
+        raise ValueError("Identificador de sessão inválido.")
+    if connect is None:
+        from websockets.asyncio.client import connect
+    seen = set()  # the provider replays the last 3 s on attach
+    async with connect(f"wss://api.openai.com/v1/live/sessions/{session_id}/attach",
+                       additional_headers={"Authorization": "Bearer " + key}) as socket:
+        async with asyncio.timeout(seconds):
+            async for raw in socket:
+                try:
+                    event = json.loads(raw)
+                except ValueError:
+                    continue
+                if not isinstance(event, dict):
+                    continue
+                if isinstance(event.get("event_id"), str):
+                    if event["event_id"] in seen:
+                        continue
+                    seen.add(event["event_id"])
+                if isinstance(event.get("type"), str) and re.fullmatch(r"[a-z_]+(?:\.[a-z_]+){0,4}", event["type"]):
+                    AUDIO_LOG.info("live sideband type=%s", event["type"])
+                for reply in await run_in_threadpool(tool_replies, event, run):
+                    await socket.send(json.dumps(reply))
+
+
+def start_sideband(session_id, key, run):
+    async def guarded():
+        try:
+            await sideband(session_id, key, run)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            AUDIO_LOG.warning("live sideband ended: %s", safe_diagnostic(error))
+    _ACTIVE["task"] = asyncio.get_running_loop().create_task(guarded())
 
 
 def install(app, path, token, http_factory=None):
@@ -173,6 +304,12 @@ def install(app, path, token, http_factory=None):
             if not key:
                 raise ValueError("A chave OpenAI precisa estar configurada no servidor.")
             model, voice = live_settings(env)
+            lead_id = body.get("lead_id")
+            if lead_id is not None and (not isinstance(lead_id, int) or isinstance(lead_id, bool) or lead_id < 1):
+                raise ValueError("Contato inválido.")
+            delegate = delegate_model(env) if lead_id else None
+            if delegate:
+                check_lead(path(), approved, lead_id)
             now = time.monotonic()
             if (_ACTIVE and now - _ACTIVE["at"] < MAX_SESSION_SECONDS):
                 raise ValueError("Já existe um teste de voz em andamento. Encerre-o primeiro.")
@@ -181,14 +318,19 @@ def install(app, path, token, http_factory=None):
             _ACTIVE.update({"user": approved["id"], "at": now, "cid": cid})
             try:
                 # The HTTP call blocks up to 20 s: keep it off the event loop that serves everyone.
-                answer = await run_in_threadpool(exchange, build_payload(model, voice, approved["content"], sdp), key,
-                                                 http_factory() if http_factory else None)
+                answer, session_id = await run_in_threadpool(
+                    exchange, build_payload(model, voice, approved["content"], sdp, delegate), key,
+                    http_factory() if http_factory else None)
             except Exception:
                 _ACTIVE.clear()
                 raise
-            AUDIO_LOG.info("live session started cid=%s model=%s voice=%s", cid, model, voice)
+            AUDIO_LOG.info("live session started cid=%s model=%s voice=%s tools=%s", cid, model, voice, bool(delegate))
+            if delegate and session_id:
+                start_sideband(session_id, key, tool_runner(path(), approved, lead_id))
+            elif delegate:
+                AUDIO_LOG.warning("live sideband skipped cid=%s: provider returned no session id", cid)
             return {"sdp": answer, "max_seconds": MAX_SESSION_SECONDS, "cid": cid}
-        except PermissionError as error:
+        except (PermissionError, AccessError) as error:
             return fail(error, 403)
         except (ValueError, httpx.HTTPError) as error:
             AUDIO_LOG.warning("live session rejected/failed: %s", safe_diagnostic(error))
@@ -211,6 +353,8 @@ def install(app, path, token, http_factory=None):
         cid = cid if re.fullmatch(r"[0-9a-f]{12}", cid) else "-"
         mine = _ACTIVE.get("user") == approved["id"] and _ACTIVE.get("cid") == cid
         if mine:
+            if _ACTIVE.get("task"):
+                _ACTIVE["task"].cancel()
             _ACTIVE.clear()
         # Event TYPES and timings only; never transcripts or audio.
         for item in (body.get("events") if isinstance(body.get("events"), list) else [])[:300]:

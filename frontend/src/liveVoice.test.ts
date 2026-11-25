@@ -107,3 +107,12 @@ it('flags a slow reply after SLOW_MS and stops the session at STALL_MS to avoid 
   expect(notices.at(-1)).toMatch(/não respondeu/);
   vi.useRealTimers();
 });
+
+it('sends the selected contact with the offer, and nothing extra without one',async()=>{
+  env();
+  await new LiveVoiceSession(()=>{},()=>{},7).start();
+  expect(api).toHaveBeenCalledWith('/api/voice-live/session',{sdp:'v=0 offer',lead_id:7});
+  vi.mocked(api).mockClear();
+  await new LiveVoiceSession(()=>{},()=>{}).start();
+  expect(api).toHaveBeenCalledWith('/api/voice-live/session',{sdp:'v=0 offer'});
+});

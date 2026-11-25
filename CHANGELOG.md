@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-11-24 (10ª etapa) — Luiza fase 2a: qualificar o lead (desligada por padrão)
+- `voice/live.py`: com `GF_LIVE_TOOLS=1` e um contato escolhido, a sessão declara `delegation.responses` com a ferramenta `record_result` (esquema reaproveitado de `voice/tools.py`); o servidor abre o canal paralelo documentado (`/v1/live/sessions/{id}/attach`), executa as chamadas e devolve o resultado (`function_call_output` + `response.create`), deduplicando por `event_id`. A chave e o CRM não chegam ao navegador.
+- A ferramenta grava só uma mensagem "Luiza · sugestão para revisão do vendedor" no contato (checa carteira do usuário). Não muda etapa, não envia, não agenda.
+- Interface: seletor "Contato para a Luiza qualificar (opcional)"; `lead_id` só vai na requisição quando escolhido.
+- Agenda continua BLOQUEADA (decisão de Igor); WhatsApp (2b) e Google Calendar (2c) não iniciados.
+- Testes: backend 249 OK, frontend 51 OK, tsc e build OK. **Formato real dos eventos, local do `session.id` na resposta e disponibilidade do modelo de delegação NÃO validados com a OpenAI** (a documentação não traz exemplo de função customizada no Live).
+
 ## 2026-11-24 (9ª etapa) — Limpeza estrutural: menos arquivos, sem duplicação
 - **Bug corrigido:** `requirements.txt` não listava `httpx`, que `voice/live.py` importa em produção; uma instalação limpa não subiria. Adicionado, e `requirements-dev.txt` (só `-r` + `httpx`) removido.
 - **Bug corrigido (teste vermelho→verde):** o verificador do banco tinha uma lista própria de permissões sem `voice` e acusava FALHA em todo gerente válido. Agora usa `backend.team.PERMISSIONS`.
