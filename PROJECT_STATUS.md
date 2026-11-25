@@ -3,6 +3,8 @@
 Classificação: CONCLUÍDO · PARCIALMENTE IMPLEMENTADO · PENDENTE · BLOQUEADO · NÃO VALIDADO.
 "Concluído" = código + testes automatizados passando. Nada abaixo foi validado com chamada telefônica, conta Google ou provedor reais, salvo onde dito.
 
+Atualização 24/11: projeto enxugado (docs históricos em `docs/historico/`, imports e CSS sem uso removidos); backup Git em `igor1209/GrupoFrancaSDR`. Ver `CHANGELOG.md`.
+
 ## Fonte de verdade do código
 | Local | Conteúdo | Situação |
 |---|---|---|

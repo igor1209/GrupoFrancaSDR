@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-11-24 (7ª etapa) — Enxugamento do projeto (comportamento idêntico)
+- Backup Git criado: repositório privado `igor1209/GrupoFrancaSDR` (a árvore ativa agora tem histórico Git).
+- Documentação: 8 documentos históricos movidos para `docs/historico/`; `LEIA_PRIMEIRO.md` removido (conteúdo no `README.md`); criado `CLAUDE.md` com o essencial para novas sessões.
+- Código: removidos 11 imports sem uso no frontend (+9 `import React` em testes) e imports sem uso em 12 arquivos do backend; `tsc --noUnusedLocals` limpo.
+- CSS: removidas regras de 37 classes sem uso (105 KB → 91 KB). Visual conferido pelo usuário: sem mudança.
+- Logs de diagnóstico antigos movidos para `backup_local/logs_antigos_20261124/`.
+- Mantidos de propósito: `instant` em `voice/api.py` (alvo de `patch` em 70 testes), scripts de linha de comando da raiz, telefonia desativada, `tzdata`.
+- Testes: backend 240 OK, frontend 48 OK, build OK.
+
 ## 2026-11-20 (6ª etapa) — Unificação da Luiza e remoção do teste antigo
 - Removidos: `backend/voice/browser.py` (rota WebSocket `/api/voice-browser/session`), `browser_policy.py`, `frontend/src/browserVoice.ts`, `BrowserVoiceTest.tsx(+test)`, `frontend/public/voice-capture.js` (movido para `diagnostics/` para a sonda de microfone), rota `/voice-capture.js`, e os testes `test_browser_voice.py`, `test_voice_fluidity.py`, `test_voice_tuning.py`. Backup completo em `backup_local/unificacao_luiza_20261120/`.
 - Criados: `backend/voice/session_gate.py` (origens, `snapshot`, `safe_diagnostic`, movidos sem alteração de lógica), `backend/voice/events_log.py` (log de eventos), `backend/tests/test_voice_access.py` (testes de acesso/config/telefonia preservados), `frontend/src/LuizaLive.test.tsx`, `README.md`.
