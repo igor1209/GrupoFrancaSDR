@@ -453,4 +453,5 @@ def scoped_state(store,user):
         commercial.update(examples=[],knowledge=[],model=None,connections={'values':{},'configured':{'google':store.credentials.ready('google')},'checked':{'google':store.credentials.checked['google']} if 'google' in store.credentials.checked else {},'google_app_ready':store.credentials.public().get('google_app_ready',False)})
     return {'user':user,'leads':[l for l in store.leads() if l['id'] in ids], 'meetings':meetings,
             'workspace':workspace,'commercial':commercial,'team':store.team_state(user),
-            'luiza':store.luiza_stats() if user['role']=='manager' else None}
+            'luiza':store.luiza_stats() if user['role']=='manager' else None,
+            'luiza_recent':store.luiza_recent() if user['role']=='manager' else []}

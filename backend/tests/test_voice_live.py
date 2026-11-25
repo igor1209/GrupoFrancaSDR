@@ -478,3 +478,25 @@ class ParallelToolCallTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("tool_outputs_required", line)
         self.assertIn("invalid_request_error", line)
         self.assertNotIn("sk-abcdefghijklmnop12345", line)
+
+
+class RecentConversationsTests(unittest.TestCase):
+    def test_recent_conversations_list_contact_duration_and_temperature_newest_first(self):
+        import tempfile
+        from pathlib import Path
+        from backend.team import TeamStore
+        with tempfile.TemporaryDirectory() as folder:
+            store = TeamStore(Path(folder) / "sdr.sqlite3")
+            hot, quiet = store.create("Ana", "Loja Ana", "ana@example.test"), store.create("Bia", "", "bia@example.test")
+            for field in ("company", "activity", "difficulty", "process", "interest", "decision_role"):
+                store.record_info(hot, field, "valor")
+            store.record_conversation("a" * 12, 1, hot, 120)
+            store.record_conversation("b" * 12, 1, quiet, 30)
+            store.record_conversation("c" * 12, 1, None, 5)
+            rows = store.luiza_recent()
+            store.db.close()
+        self.assertEqual([r["cid"][0] for r in rows], ["c", "b", "a"])
+        self.assertEqual((rows[2]["name"], rows[2]["company"], rows[2]["seconds"]), ("Ana", "Loja Ana", 120))
+        self.assertEqual((rows[2]["known"], rows[2]["temperature"]), (6, "quente"))
+        self.assertEqual((rows[1]["known"], rows[1]["temperature"]), (0, ""))  # talked, but told us nothing yet
+        self.assertEqual((rows[0]["lead_id"], rows[0]["name"]), (None, ""))

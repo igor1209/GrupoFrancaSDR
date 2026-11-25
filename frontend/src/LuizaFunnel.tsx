@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {Clock3,MessagesSquare,Target,Timer} from 'lucide-react';
-import type {LuizaStats} from './types';
+import {date} from './api';
+import {Temperature} from './components';
+import type {LuizaConversation,LuizaStats} from './types';
 
 const pct=(a:number,b:number)=>b?Math.round(100*a/b)+'%':'0%';
 const hm=(s:number)=>`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`;
@@ -30,5 +32,18 @@ export function LuizaFunnel({stats}:{stats:Record<number,LuizaStats>}) {
     <h3>Chance de fechar (contatos qualificados)</h3>
     <div className="work-stats">{([['Frio','frio','só quer conhecer'],['Morno','morno','interesse em descoberta'],['Quente','quente','mais perto de fechar']] as const)
       .map(([label,key,hint])=><article className={'card temp-'+key} key={key} aria-label={label}><span>{label}</span><b>{s.temperatures[key]}</b><small>{hint}</small></article>)}</div>
+  </section>;
+}
+
+const length=(s:number)=>s<60?s+'s':ms(s);
+
+/** Recent conversations, newest first: when, with whom, how long and how warm the contact is. */
+export function LuizaConversations({rows}:{rows:LuizaConversation[]}) {
+  return <section className="card work-pad" aria-label="Conversas recentes da Luiza">
+    <div className="work-title"><h2>Conversas recentes da Luiza</h2></div>
+    {rows.length?<div className="table-wrap"><table><thead><tr><th>Data</th><th>Contato</th><th>Duração</th><th>Temperatura</th></tr></thead><tbody>
+      {rows.map(r=><tr key={r.cid}><td>{date(r.created)}</td><td>{r.lead_id?(r.company||r.name):'Sem contato'}</td>
+        <td>{length(r.seconds)}</td><td><Temperature value={r.temperature}/>{!r.temperature&&'—'}</td></tr>)}</tbody></table></div>
+      :<p>Nenhuma conversa registrada ainda. Escolha um contato, converse com a Luiza e clique em encerrar.</p>}
   </section>;
 }

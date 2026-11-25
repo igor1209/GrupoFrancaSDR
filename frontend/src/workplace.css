@@ -882,4 +882,4 @@ dialog .work-permissions label {
 .stair>div>i{display:block;height:22px;border-radius:6px;background:var(--blue)}
 .stair>div:nth-child(2)>i{background:#8b6ff5}
 .stair>div:nth-child(3)>i{background:var(--green,#1f9d6b)}
-.temp-frio b{color:#6ea8ff}.temp-morno b{color:#f2b34a}.temp-quente b{color:#ef6a5b}
+.temp-frio b{color:#6ea8ff}.temp-morno b{color:#f2b34a}.temp-quente b{color:var(--green,#1f9d6b)}

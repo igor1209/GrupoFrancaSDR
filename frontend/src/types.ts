@@ -75,9 +75,20 @@ export interface LuizaStats {
   qualified: number;
   temperatures: { frio: number; morno: number; quente: number };
 }
+export interface LuizaConversation {
+  cid: string;
+  created: string;
+  seconds: number;
+  lead_id: number | null;
+  name: string;
+  company: string;
+  known: number;
+  temperature: string;
+}
 export interface State {
   user?: User;
   luiza?: Record<number, LuizaStats> | null;
+  luiza_recent?: LuizaConversation[];
   team?: Team;
   leads: Lead[];
   meetings: Meeting[];

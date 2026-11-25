@@ -2,7 +2,7 @@
 import {afterEach,expect,it} from 'vitest';
 import {cleanup,render,screen,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {LuizaFunnel} from './LuizaFunnel';
+import {LuizaConversations,LuizaFunnel} from './LuizaFunnel';
 
 afterEach(cleanup);
 
@@ -31,4 +31,21 @@ it('switches the period and never divides by zero',async()=>{
   await userEvent.selectOptions(screen.getByLabelText('Período'),'30');
   expect(screen.getByLabelText('Conversas').textContent).toContain('10');
   expect(screen.queryByText(/Nenhuma conversa neste período/i)).toBeNull();
+});
+
+it('lists the recent conversations with contact, duration and temperature',()=>{
+  const rows=[{cid:'a'.repeat(12),created:'2026-11-25T16:29:45',seconds:111,lead_id:1,name:'Ana',company:'Loja Ana',known:3,temperature:'morno'},
+    {cid:'b'.repeat(12),created:'2026-11-25T16:22:51',seconds:38,lead_id:null,name:'',company:'',known:0,temperature:''}];
+  render(<LuizaConversations rows={rows}/>);
+  const lines=screen.getAllByRole('row').slice(1);
+  expect(lines[0].textContent).toContain('Loja Ana');
+  expect(lines[0].textContent).toContain('1m 51s');
+  expect(lines[0].textContent).toContain('Morno');
+  expect(lines[1].textContent).toContain('Sem contato');
+  expect(lines[1].textContent).toContain('38s');
+});
+
+it('says so when there are no conversations yet',()=>{
+  render(<LuizaConversations rows={[]}/>);
+  expect(screen.getByText(/Nenhuma conversa registrada/i)).toBeTruthy();
 });

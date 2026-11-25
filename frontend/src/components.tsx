@@ -26,3 +26,6 @@ export function Brand({className=""}:{className?:string}) {
     />
   );
 }
+const TEMPERATURE:Record<string,string>={frio:'blue',morno:'amber',quente:'green'};
+/** Chance of closing, from how much the contact told Luiza; nothing while we know nothing. */
+export function Temperature({value}:{value:string}){return TEMPERATURE[value]?<span className={'status '+TEMPERATURE[value]}><i/>{value[0].toUpperCase()+value.slice(1)}</span>:null}
