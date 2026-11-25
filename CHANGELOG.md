@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-11-24 (11ª etapa) — Luiza fase 2a: temperatura do lead calculada pelo servidor
+- Ferramenta trocada de `record_result` (classificação escolhida pelo modelo) para `record_info(field, value)`: a Luiza registra cada informação dita (empresa, atividade, dificuldade, processo, interesse, decisor, prazo, próximo passo); o servidor guarda a última resposta por campo (`gf_lead_info`) e calcula frio (0–2), morno (3–5) ou quente (6–8) em `commercial.temperature`. O modelo não pode atribuir a temperatura.
+- Quando a temperatura muda, grava uma nota no contato ("Luiza (voz): lead morno (3 de 8 informações)"). O log registra só o campo e a contagem, nunca o valor.
+- Limiares (2/5) são uma proposta minha, ajustáveis; temperatura ainda não aparece como selo na interface.
+- Testes: backend 250 OK. Não validado com sessão real.
+
 ## 2026-11-24 (10ª etapa) — Luiza fase 2a: qualificar o lead (desligada por padrão)
 - `voice/live.py`: com `GF_LIVE_TOOLS=1` e um contato escolhido, a sessão declara `delegation.responses` com a ferramenta `record_result` (esquema reaproveitado de `voice/tools.py`); o servidor abre o canal paralelo documentado (`/v1/live/sessions/{id}/attach`), executa as chamadas e devolve o resultado (`function_call_output` + `response.create`), deduplicando por `event_id`. A chave e o CRM não chegam ao navegador.
 - A ferramenta grava só uma mensagem "Luiza · sugestão para revisão do vendedor" no contato (checa carteira do usuário). Não muda etapa, não envia, não agenda.

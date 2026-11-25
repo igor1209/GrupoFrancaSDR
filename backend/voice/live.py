@@ -8,8 +8,8 @@ operation. No telephony. Metadata-only logging.
 
 Phase 2a (off unless GF_LIVE_TOOLS=1 and a contact is selected): the model delegates tool calls to a
 backend model; this server runs them over the documented sideband WebSocket, so the key and the CRM
-never reach the browser. The only tool, record_result, leaves a suggestion for the seller to review:
-it never changes the contact, sends a message or books anything.
+never reach the browser. The only tool, record_info, stores what the contact says and the SERVER derives the temperature
+(frio/morno/quente by how many of 8 facts are known); it never changes the contact, sends or books.
 """
 import asyncio
 from contextlib import closing
@@ -26,14 +26,16 @@ import time
 import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from .. import mfa
 from ..security import LOCAL_ORIGINS, PrivateRotatingFileHandler
+from ..commercial import temperature
 from ..team import AccessError, TeamStore
 from .config import environment, prompt
-from .tools import MODELS
+from .policy import Strict
+from .tools import FIELDS
 
 # --- Event log: metadata only, never speech or secrets (diagnostics/voice_events.log) ---
 AUDIO_LOG = logging.getLogger("grupo_franca.voice_events")
@@ -128,8 +130,10 @@ agendamento, envio, retorno ou registro no CRM; diga que o vendedor fará a conf
 """
 
 # With tools (phase 2a) only the two paragraphs that forbid them change.
-TOOLS_RULE = """FERRAMENTA: record_result guarda, para o vendedor revisar, a sua sugestão de qualificação do contato. Use somente
-com o que o próprio interlocutor disse; nunca invente. Ela não agenda, não envia mensagem e não altera o contato.
+TOOLS_RULE = """QUALIFICAÇÃO: durante a conversa, descubra com naturalidade, sem interrogar nem perguntar tudo de uma vez: empresa,
+atividade, dificuldade, como fazem hoje, interesse, quem decide, prazo e próximo passo. Cada vez que o interlocutor
+disser uma dessas informações, chame record_info com o campo e um valor curto, com as palavras dele; nunca invente.
+Não revele nem comente a temperatura do lead. A ferramenta não agenda, não envia mensagem e não altera o contato.
 Cumprimentos, apresentações ("Eu sou o CEO do Grupo França"), "você me ouve?" e perguntas simples: responda na hora,
 sem ferramenta.
 """
@@ -139,7 +143,7 @@ diga que o vendedor fará a conferência. Não invente dados.
 LUIZA_TOOLS = (LUIZA.replace(LUIZA[LUIZA.index("NÃO HÁ"):LUIZA.index("Uma declaração")], TOOLS_RULE)
                .replace(LUIZA[LUIZA.index("LIMITES DESTA"):], TOOLS_LIMITS))
 DELEGATE_INSTRUCTIONS = ("Você executa as tarefas de CRM da Luiza, assistente comercial do Grupo França. "
-                         "Chame record_result somente com o que o interlocutor disse. Responda em português.")
+                         "Chame record_info somente com o que o interlocutor disse. Responda em português.")
 
 
 def live_settings(env):
@@ -162,11 +166,17 @@ def delegate_model(env):
     return model
 
 
+class Info(Strict):
+    field: FIELDS
+    value: str = Field(min_length=2, max_length=300)
+
+
 def tool_schema():
-    model, description = MODELS["record_result"]
-    schema = model.model_json_schema()
+    schema = Info.model_json_schema()
     schema.pop("title", None)
-    return {"type": "function", "name": "record_result", "description": description, "parameters": schema}
+    return {"type": "function", "name": "record_info", "parameters": schema,
+            "description": "Registrar uma informação que o interlocutor acabou de dizer sobre si ou a empresa: campo e valor "
+                           "curto. O servidor calcula a temperatura do lead (frio, morno, quente); não a invente."}
 
 
 def build_payload(model, voice, version, sdp, delegate=None):
@@ -207,24 +217,26 @@ def check_lead(path, user, lead_id):
 def tool_runner(path, user, lead_id):
     """Run the model's tool calls with the identity and contact fixed when the session started."""
     def run(name, arguments):
-        if name != "record_result" or not isinstance(arguments, dict):
+        if name != "record_info" or not isinstance(arguments, dict):
             return {"ok": False, "error": "Ferramenta ou argumentos inválidos."}
         try:
-            args = MODELS[name][0].model_validate(arguments)
+            info = Info.model_validate(arguments)
         except ValidationError:
             return {"ok": False, "error": "Argumentos não correspondem ao schema."}
         store = TeamStore(path)
         try:
             store.require_lead(user, lead_id)
-            store.message(lead_id, "assistant",
-                          f"Luiza (voz) sugeriu: {args.classification}. {args.summary} Próxima ação sugerida: {args.next_action}.",
-                          "Luiza · sugestão para revisão do vendedor")
+            before, known = store.record_info(lead_id, info.field, info.value)
+            level = temperature(known)
+            if temperature(before) != level:  # one note per change, so the seller sees it without noise
+                store.message(lead_id, "assistant", f"Luiza (voz): lead {level} ({known} de 8 informações).",
+                              "Luiza · qualificação")
         except (AccessError, ValueError) as error:
             return {"ok": False, "error": str(error)}
         finally:
             store.db.close()
-        AUDIO_LOG.info("live tool record_result classification=%s", args.classification)
-        return {"ok": True, "status": "Registrado como sugestão para o vendedor revisar. Nada foi enviado ou agendado."}
+        AUDIO_LOG.info("live tool record_info field=%s known=%d", info.field, known)
+        return {"ok": True, "known": known, "temperature": level, "status": "Registrado."}
     return run
 
 

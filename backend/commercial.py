@@ -16,6 +16,11 @@ from .core import DEFAULTS, PHASES, Provider, Store, TZ, apply_turn, contact_key
 
 RUNTIME = Credentials()
 PHASES.update(goal='Objetivo comercial', timing='Prazo da melhoria')
+def temperature(known):
+    """Lead temperature by how many of the 8 qualification facts the contact has given."""
+    return 'frio' if known <= 2 else 'morno' if known <= 5 else 'quente'
+
+
 PROFILE_FIELDS = ('email', 'segment', 'source', 'goal', 'timing', 'qualified', 'outcome', 'reason')
 ALIASES = {
     'name': ('nome', 'nome do contato', 'contato nome', 'name'),
@@ -136,6 +141,9 @@ class GrowthStore(WorkspaceStore):
         self.credentials = RUNTIME
         self._busy_cache = None
         self.db.executescript('''
+        CREATE TABLE IF NOT EXISTS gf_lead_info (
+          lead_id INTEGER NOT NULL REFERENCES leads(id), field TEXT NOT NULL, value TEXT NOT NULL,
+          created TEXT NOT NULL, PRIMARY KEY(lead_id, field));
         CREATE TABLE IF NOT EXISTS gf_profiles (
           lead_id INTEGER PRIMARY KEY REFERENCES leads(id), email TEXT NOT NULL DEFAULT '',
           segment TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', goal TEXT NOT NULL DEFAULT '',
@@ -195,6 +203,16 @@ class GrowthStore(WorkspaceStore):
         if row:
             result.update(dict(row))
         return result
+
+    def record_info(self, lid, field, value):
+        """Keep the latest answer per field; returns (known before, known after)."""
+        with self.db:
+            before = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=?', (lid,)).fetchone()[0]
+            self.db.execute('INSERT INTO gf_lead_info(lead_id,field,value,created) VALUES (?,?,?,?) '
+                            'ON CONFLICT(lead_id,field) DO UPDATE SET value=excluded.value, created=excluded.created',
+                            (lid, field, value, stamp()))
+            after = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=?', (lid,)).fetchone()[0]
+        return before, after
 
     def save_profile(self, lid, values):
         clean = {key: values[key] for key in PROFILE_FIELDS if key in values}

@@ -166,8 +166,8 @@ class SlowProviderTests(unittest.IsolatedAsyncioTestCase):
 
 FUNCTION_CALL = {"type": "response.event", "event_id": "evt_1", "delegation_id": "d1", "event": {
     "type": "response.output_item.done",
-    "item": {"type": "function_call", "call_id": "call_1", "name": "record_result",
-             "arguments": '{"classification":"evaluating","summary":"Quer saber o preço antes.","next_action":"seller_review"}'}}}
+    "item": {"type": "function_call", "call_id": "call_1", "name": "record_info",
+             "arguments": '{"field":"difficulty","value":"Perde clientes por demora no atendimento"}'}}}
 
 
 class ToolPayloadTests(unittest.TestCase):
@@ -179,9 +179,9 @@ class ToolPayloadTests(unittest.TestCase):
         delegation = tooled["session"]["delegation"]
         self.assertEqual(delegation["type"], "responses")
         self.assertEqual(delegation["responses"]["model"], "gpt-5.6-terra")
-        self.assertEqual([tool["name"] for tool in delegation["responses"]["tools"]], ["record_result"])
+        self.assertEqual([tool["name"] for tool in delegation["responses"]["tools"]], ["record_info"])
         self.assertNotIn("NÃO HÁ FERRAMENTAS", tooled["session"]["instructions"])
-        self.assertIn("record_result", tooled["session"]["instructions"])
+        self.assertIn("record_info", tooled["session"]["instructions"])
 
     def test_tools_are_off_unless_enabled_and_model_is_validated(self):
         self.assertIsNone(live.delegate_model({}))
@@ -195,8 +195,8 @@ class ToolExecutionTests(unittest.TestCase):
     def test_finished_function_call_is_answered_and_other_events_are_ignored(self):
         calls = []
         replies = live.tool_replies(FUNCTION_CALL, lambda name, args: calls.append((name, args)) or {"ok": True})
-        self.assertEqual(calls[0][0], "record_result")
-        self.assertEqual(calls[0][1]["classification"], "evaluating")
+        self.assertEqual(calls[0][0], "record_info")
+        self.assertEqual(calls[0][1]["field"], "difficulty")
         self.assertEqual(replies[0]["item"]["type"], "function_call_output")
         self.assertEqual(replies[0]["item"]["call_id"], "call_1")
         self.assertEqual(replies[1]["type"], "response.create")
@@ -205,10 +205,16 @@ class ToolExecutionTests(unittest.TestCase):
     def test_unknown_tool_and_bad_arguments_never_reach_the_database(self):
         runner = live.tool_runner("db", {"id": 1, "role": "manager"}, 5)
         self.assertFalse(runner("delete_everything", {})["ok"])
-        self.assertFalse(runner("record_result", {"classification": "qualified"})["ok"])
-        self.assertFalse(runner("record_result", None)["ok"])
+        self.assertFalse(runner("record_info", {"field": "salary", "value": "x" * 5})["ok"])
+        self.assertFalse(runner("record_info", {"field": "company", "value": ""})["ok"])
+        self.assertFalse(runner("record_info", None)["ok"])
 
-    def test_result_is_stored_as_a_seller_suggestion_and_changes_nothing_else(self):
+    def test_temperature_follows_how_much_the_lead_has_told(self):
+        from backend.commercial import temperature
+        self.assertEqual([temperature(n) for n in (0, 2, 3, 5, 6, 8)],
+                         ["frio", "frio", "morno", "morno", "quente", "quente"])
+
+    def test_each_fact_is_stored_once_per_field_and_the_server_decides_the_temperature(self):
         import tempfile
         from pathlib import Path
         from backend.team import TeamStore
@@ -218,15 +224,22 @@ class ToolExecutionTests(unittest.TestCase):
             lid = store.create("Ana", "Loja Ana", "ana@example.test")
             before, count = dict(store.lead(lid)), len(store.messages(lid))
             store.db.close()
-            args = {"classification": "evaluating", "summary": "Quer saber o preço antes.", "next_action": "seller_review"}
-            self.assertTrue(live.tool_runner(path, {"id": 1, "role": "manager"}, lid)("record_result", args)["ok"])
-            denied = live.tool_runner(path, {"id": 99, "role": "seller"}, lid)("record_result", args)
+            run = live.tool_runner(path, {"id": 1, "role": "manager"}, lid)
+            facts = [("company", "Loja Ana"), ("activity", "Moda feminina"), ("difficulty", "Demora no atendimento")]
+            replies = [run("record_info", {"field": f, "value": v}) for f, v in facts]
+            repeat = run("record_info", {"field": "company", "value": "Loja Ana Ltda"})
+            denied = live.tool_runner(path, {"id": 99, "role": "seller"}, lid)("record_info", {"field": "timing", "value": "este mês"})
             store = TeamStore(path)
+            rows = store.db.execute("SELECT field,value FROM gf_lead_info WHERE lead_id=?", (lid,)).fetchall()
             after, messages = dict(store.lead(lid)), store.messages(lid)
             store.db.close()
+        self.assertEqual([r["temperature"] for r in replies], ["frio", "frio", "morno"])
+        self.assertEqual([r["known"] for r in replies], [1, 2, 3])
+        self.assertEqual(repeat["known"], 3)
+        self.assertEqual(dict((r["field"], r["value"]) for r in rows)["company"], "Loja Ana Ltda")
         self.assertFalse(denied["ok"])
-        self.assertEqual(len(messages), count + 1)
-        self.assertIn("Quer saber o preço", messages[-1]["text"])
+        self.assertEqual(len(messages), count + 1)  # one note, when the lead turned warm
+        self.assertIn("morno", messages[-1]["text"])
         self.assertEqual(after["phase"], before["phase"])
 
 
@@ -259,7 +272,7 @@ class SidebandTests(unittest.IsolatedAsyncioTestCase):
             return socket
         ran = []
         await live.sideband("sess_abc-1", "sk-test-key", lambda n, a: ran.append(n) or {"ok": True}, connect)
-        self.assertEqual(ran, ["record_result"])
+        self.assertEqual(ran, ["record_info"])
         self.assertEqual([m["type"] for m in socket.sent], ["response.item.create", "response.create"])
         self.assertEqual(seen[0][0], "wss://api.openai.com/v1/live/sessions/sess_abc-1/attach")
         self.assertEqual(seen[0][1]["additional_headers"], {"Authorization": "Bearer sk-test-key"})
