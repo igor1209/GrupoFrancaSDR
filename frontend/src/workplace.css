@@ -17,49 +17,41 @@
   --pill: 980px;
   color-scheme: light;
   background: var(--bg);
-  color: var(--ink);
-}
+  color: var(--ink)}
 body,
 .app-shell,
 .main-shell,
 main {
   background: var(--bg);
-  color: var(--ink);
-}
+  color: var(--ink)}
 .sidebar {
   width: 218px;
   padding: 24px 12px 0;
   background: #1d1d1f;
   border-right: 0;
-  color: #c6c6cc;
-}
+  color: #c6c6cc}
 .main-shell {
   margin-left: 218px;
-  width: calc(100% - 218px);
-}
+  width: calc(100% - 218px)}
 .brand {
   height: 74px;
   padding: 0 16px 22px;
   margin: 0 0 12px;
   border-bottom: 1px solid #242424;
   background: #1d1d1f;
-  justify-content: flex-start;
-}
+  justify-content: flex-start}
 .official-logo,
 .sidebar-logo {
   filter: none !important;
   background: #1d1d1f !important;
-  object-fit: contain;
-}
+  object-fit: contain}
 .sidebar .sidebar-logo {
   width: 138px !important;
-  height: auto !important;
-}
+  height: auto !important}
 .sidebar nav {
   overflow-y: auto;
   flex: 1;
-  padding: 0;
-}
+  padding: 0}
 .sidebar nav button {
   width: 100%;
   height: 42px;
@@ -74,36 +66,29 @@ main {
   color: #d4d4d8;
   font-size: 12px;
   text-align: left;
-  box-shadow: none;
-}
+  box-shadow: none}
 .sidebar nav button:hover:not(:disabled) {
   background: #202023;
-  color: #fff;
-}
+  color: #fff}
 .sidebar nav button.active {
   background: var(--blue);
   color: #fff;
   box-shadow: none;
-  font-weight: 600;
-}
+  font-weight: 600}
 .sidebar nav button.active i {
-  display: none;
-}
+  display: none}
 .sidebar nav button svg {
   color: inherit;
-  stroke-width: 1.65;
-}
+  stroke-width: 1.65}
 .sidebar nav button em {
   margin-left: auto;
   background: #28282d;
   color: #ddd;
-  font-size: 10px;
-}
+  font-size: 10px}
 .sidebar-footer {
   padding: 14px 0;
   border-top: 1px solid #272727;
-  margin-top: 15px;
-}
+  margin-top: 15px}
 .account {
   display: flex;
   align-items: center;
@@ -111,272 +96,214 @@ main {
   padding: 0 3px;
   margin: 0;
   background: transparent;
-  border: 0;
-}
+  border: 0}
 .account > div {
   flex: 1;
-  min-width: 0;
-}
+  min-width: 0}
 .account b {
   font-size: 11px;
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  white-space: nowrap}
 .account small {
-  font-size: 10px;
-}
+  font-size: 10px}
 .account .btn.icon {
   width: 25px;
   min-width: 25px;
-  padding: 4px;
-}
+  padding: 4px}
 .account .avatar {
   width: 28px;
   height: 28px;
   min-width: 28px;
-  font-size: 10px;
-}
+  font-size: 10px}
 .topbar {
   height: 62px;
   padding: 0 30px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-soft);
-}
+  background: var(--surface-soft)}
 .breadcrumbs b {
   font-size: 12px;
-  color: var(--ink);
-}
+  color: var(--ink)}
 main {
   padding: 26px 30px;
-  animation: none !important;
-}
+  animation: none !important}
 h1 {
   font-size: 25px;
-  letter-spacing: -0.6px;
-}
+  letter-spacing: -0.6px}
 h2 {
-  font-size: 14px;
-}
+  font-size: 14px}
 h3 {
-  font-size: 13px;
-}
+  font-size: 13px}
 .page-heading {
-  margin-bottom: 22px;
-}
+  margin-bottom: 22px}
 .page-heading p {
-  display: none;
-}
+  display: none}
 .card,
 .info-banner {
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: none;
-}
+  box-shadow: none}
 .card h2,
 .card h3 {
-  color: var(--ink);
-}
+  color: var(--ink)}
 .card p {
-  color: var(--ink);
-}
+  color: var(--ink)}
 .btn {
   background: var(--surface-soft);
   border-color: #303036;
   color: var(--ink);
-  box-shadow: none !important;
-}
+  box-shadow: none !important}
 .btn:hover:not(:disabled) {
   background: var(--surface-soft);
-  border-color: #5a506d;
-}
+  border-color: #5a506d}
 .btn.primary {
   background: var(--blue);
   border-color: var(--blue);
-  color: #100a1c;
-}
+  color: #100a1c}
 .btn.primary:hover:not(:disabled) {
   background: #c6acf9;
-  border-color: #c6acf9;
-}
+  border-color: #c6acf9}
 .btn.text {
   color: var(--ink);
-  background: transparent;
-}
+  background: transparent}
 .btn.icon {
-  background: transparent;
-}
+  background: transparent}
 input,
 textarea,
 select {
   background: var(--surface-soft);
   color: var(--ink);
   border-color: #303034;
-  font-size: 12px;
-}
+  font-size: 12px}
 input:focus,
 textarea:focus,
 select:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 2px var(--blue)18;
-}
+  box-shadow: 0 0 0 2px var(--blue)18}
 label {
-  color: var(--ink);
-}
+  color: var(--ink)}
 input::placeholder,
 textarea::placeholder {
-  color: var(--ink);
-}
+  color: var(--ink)}
 .avatar {
   background: #252329;
   color: #cfb9f4;
-  border: 1px solid #343039;
-}
+  border: 1px solid #343039}
 .status {
   background: var(--surface-soft);
   color: var(--ink);
-  border: 1px solid #303039;
-}
+  border: 1px solid #303039}
 .status.blue,
 .status.violet {
   color: var(--ink);
-  background: var(--surface-soft);
-}
+  background: var(--surface-soft)}
 .status.green {
   background: var(--surface-soft);
-  color: var(--ink);
-}
+  color: var(--ink)}
 .status.amber {
   background: var(--surface-soft);
-  color: var(--ink);
-}
+  color: var(--ink)}
 .status.red {
   background: var(--surface-soft);
-  color: var(--ink);
-}
+  color: var(--ink)}
 .empty {
   padding: 35px 15px;
-  background: transparent;
-}
+  background: transparent}
 .empty h3 {
-  color: var(--ink);
-}
+  color: var(--ink)}
 .empty p {
-  font-size: 11px;
-}
+  font-size: 11px}
 .empty-icon {
   color: var(--ink);
-  background: var(--surface-soft);
-}
+  background: var(--surface-soft)}
 .table-wrap {
-  overflow-x: auto;
-}
+  overflow-x: auto}
 table th {
   background: var(--surface-soft);
-  color: var(--ink);
-}
+  color: var(--ink)}
 table td {
   border-color: var(--border);
-  color: var(--ink);
-}
+  color: var(--ink)}
 table tbody tr:hover {
-  background: var(--surface-soft);
-}
+  background: var(--surface-soft)}
 .toolbar {
   border-color: var(--border);
-  background: transparent;
-}
+  background: transparent}
 .data-note {
   font-size: 10px;
-  margin-top: 10px;
-}
+  margin-top: 10px}
 .work-pad {
   padding: 20px;
-  margin-bottom: 18px;
-}
+  margin-bottom: 18px}
 .work-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
-}
+  margin-bottom: 18px}
 .work-title > input {
   width: 220px;
-  max-width: 60%;
-}
+  max-width: 60%}
 .work-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 20px;
-}
+  margin-bottom: 20px}
 .work-stats article {
   padding: 18px;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
-  align-items: center;
-}
+  align-items: center}
 .work-stats article svg {
   grid-column: 2;
   grid-row: 1;
-  color: var(--ink);
-}
+  color: var(--ink)}
 .work-stats article > span {
   font-size: 11px;
   color: var(--ink);
   grid-column: 1;
-  grid-row: 1;
-}
+  grid-row: 1}
 .work-stats article > b {
   font-size: 28px;
   line-height: 1;
   grid-column: 1/-1;
   color: var(--ink);
-  letter-spacing: -1px;
-}
+  letter-spacing: -1px}
 .work-home-grid {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
-  gap: 18px;
-}
+  gap: 18px}
 .compact-funnel {
   display: grid;
-  gap: 18px;
-}
+  gap: 18px}
 .compact-funnel > div {
   display: flex;
   align-items: center;
-  gap: 16px;
-}
+  gap: 16px}
 .compact-funnel > div > span {
   min-width: 105px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-}
+  font-size: 11px}
 .compact-funnel b {
   min-width: 20px;
   font-size: 12px;
-  text-align: right;
-}
+  text-align: right}
 .funnel-track {
   flex: 1;
   height: 9px;
   background: var(--surface-soft);
   border-radius: var(--radius);
-  overflow: hidden;
-}
+  overflow: hidden}
 .funnel-track i {
   display: block;
   height: 100%;
-  background: #aa8ae2;
-  border-radius: var(--radius);
-}
+  background: var(--blue);
+  border-radius: var(--radius)}
 .work-list-row {
   display: flex;
   align-items: center;
@@ -386,36 +313,29 @@ table tbody tr:hover {
   border: 0;
   border-bottom: 1px solid var(--border);
   background: none;
-  text-align: left;
-}
+  text-align: left}
 .work-list-row:last-child {
-  border: 0;
-}
+  border: 0}
 .work-list-row > span:not(.avatar) {
-  flex: 1;
-}
+  flex: 1}
 .work-list-row b {
   display: block;
-  font-size: 12px;
-}
+  font-size: 12px}
 .work-list-row small {
   display: block;
-  margin-top: 4px;
-}
+  margin-top: 4px}
 .count-badge {
   background: var(--surface-soft);
   color: var(--ink);
   font-size: 11px;
   padding: 4px 8px;
-  border-radius: var(--radius);
-}
+  border-radius: var(--radius)}
 .work-tabs {
   display: flex;
   gap: 6px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 22px;
-  overflow: auto;
-}
+  overflow: auto}
 .work-tabs button {
   padding: 12px 16px;
   border: 0;
@@ -423,39 +343,31 @@ table tbody tr:hover {
   background: none;
   color: var(--ink);
   white-space: nowrap;
-  font-size: 12px;
-}
+  font-size: 12px}
 .work-tabs button.active {
   color: var(--ink);
-  border-bottom-color: var(--blue);
-}
+  border-bottom-color: var(--blue)}
 .work-filter {
   margin-bottom: 20px;
   padding: 0;
   display: flex;
   align-items: end;
   gap: 12px;
-  flex-wrap: wrap;
-}
+  flex-wrap: wrap}
 .work-filter label {
   display: grid;
   gap: 6px;
-  font-size: 11px;
-}
+  font-size: 11px}
 .work-filter input {
-  max-width: 260px;
-}
+  max-width: 260px}
 .work-explanation {
   margin-top: 18px;
-  font-size: 11px;
-}
+  font-size: 11px}
 .work-explanation p {
-  margin-top: 10px;
-}
+  margin-top: 10px}
 .work-explanation summary {
   color: var(--ink);
-  cursor: pointer;
-}
+  cursor: pointer}
 .work-permissions {
   border: 1px solid #303036;
   border-radius: var(--radius);
@@ -463,19 +375,16 @@ table tbody tr:hover {
   padding: 14px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
+  gap: 12px}
 .work-permissions label,
 .work-check {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-}
+  font-size: 12px}
 .work-permissions input,
 .work-check input {
-  accent-color: #ac86ee;
-}
+  accent-color: var(--blue)}
 .sales-board {
   display: grid;
   grid-template-columns: repeat(7, 255px);
@@ -483,58 +392,46 @@ table tbody tr:hover {
   overflow-x: auto;
   padding-bottom: 16px;
   min-height: 60vh;
-  align-items: stretch;
-}
+  align-items: stretch}
 .sales-column {
   border: 1px solid #38333f;
   border-radius: var(--radius);
   background: var(--surface-soft);
   min-height: 57vh;
-  overflow: hidden;
-}
+  overflow: hidden}
 .sales-column > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 17px 14px;
-  border-bottom: 1px solid var(--border);
-}
+  border-bottom: 1px solid var(--border)}
 .sales-column > header > span {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-}
+  font-size: 12px}
 .sales-column > header > b {
   font-size: 11px;
   border-radius: var(--radius);
   background: var(--surface-soft);
-  padding: 3px 8px;
-}
+  padding: 3px 8px}
 .sales-column.blue {
-  border-top: 2px solid #5e8bdf;
-}
+  border-top: 2px solid #5e8bdf}
 .sales-column.amber {
-  border-top: 2px solid #cfb052;
-}
+  border-top: 2px solid #cfb052}
 .sales-column.violet {
-  border-top: 2px solid #ac8fe8;
-}
+  border-top: 2px solid var(--blue)}
 .sales-column.cyan {
-  border-top: 2px solid #5eaebe;
-}
+  border-top: 2px solid #5eaebe}
 .sales-column.green {
-  border-top: 2px solid #43b28a;
-}
+  border-top: 2px solid #43b28a}
 .sales-column.red {
-  border-top: 2px solid #b97080;
-}
+  border-top: 2px solid #b97080}
 .sales-cards {
   display: grid;
   gap: 11px;
   padding: 12px;
-  align-content: start;
-}
+  align-content: start}
 .sales-lead {
   padding: 13px;
   border: 1px solid #303035;
@@ -542,33 +439,26 @@ table tbody tr:hover {
   background: var(--surface-soft);
   display: grid;
   gap: 7px;
-  cursor: grab;
-}
+  cursor: grab}
 .sales-lead:active {
-  cursor: grabbing;
-}
+  cursor: grabbing}
 .sales-lead-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-}
+  gap: 8px}
 .sales-lead-title button {
   background: none;
   border: 0;
   padding: 0;
   text-align: left;
-  font-size: 12px;
-}
+  font-size: 12px}
 .sales-lead-title button:hover {
-  color: var(--ink);
-}
+  color: var(--ink)}
 .sales-lead-title svg {
-  color: var(--muted);
-}
+  color: var(--muted)}
 .sales-lead small {
-  font-size: 10px;
-}
+  font-size: 10px}
 .sales-lead footer {
   display: flex;
   align-items: center;
@@ -577,305 +467,204 @@ table tbody tr:hover {
   margin-top: 6px;
   padding-top: 4px;
   font-size: 10px;
-  color: var(--ink);
-}
+  color: var(--ink)}
 .sales-lead select {
   width: 100%;
   font-size: 10px;
-  padding: 7px 8px;
-}
+  padding: 7px 8px}
 .sales-lead.dragging {
-  opacity: 0.4;
-}
+  opacity: 0.4}
 .sales-column.drop-target {
-  background: var(--surface-soft);
-  box-shadow: inset 0 0 0 1px #ad87ed;
-}
+  background: var(--surface-soft)}
 .sales-empty {
   font-size: 11px;
   text-align: center;
   padding: 30px 0;
-  color: var(--muted);
-}
+  color: var(--muted)}
 .tiny-dot {
   width: 7px;
   height: 7px;
   display: inline-block;
   border-radius: 50%;
-  background: #a187d2;
-}
+  background: #a187d2}
 .tiny-dot.blue {
-  background: #7195db;
-}
+  background: #7195db}
 .tiny-dot.green {
-  background: #52bb91;
-}
+  background: #52bb91}
 .tiny-dot.amber {
-  background: #d5b865;
-}
+  background: #d5b865}
 .tiny-dot.red {
-  background: #cc7a8c;
-}
+  background: #cc7a8c}
 .access-screen {
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--surface);
-}
+  background: var(--surface)}
 .access-card {
   width: 410px;
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 32px;
-  background: var(--surface-soft);
-}
+  background: var(--surface-soft)}
 .access-logo {
   display: block;
   width: 145px;
   height: auto;
-  margin: 0 auto 38px;
-}
+  margin: 0 auto 38px}
 .access-title {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
-}
+  margin-bottom: 12px}
 .access-title svg {
-  color: var(--ink);
-}
+  color: var(--ink)}
 .access-title h1 {
-  font-size: 22px;
-}
+  font-size: 22px}
 .access-card form {
   display: grid;
   gap: 18px;
-  margin-top: 24px;
-}
+  margin-top: 24px}
 .access-card label {
   display: grid;
   gap: 8px;
-  font-size: 12px;
-}
+  font-size: 12px}
 .access-card p {
-  font-size: 12px;
-}
+  font-size: 12px}
 .access-card .btn {
-  margin-top: 4px;
-}
+  margin-top: 4px}
 dialog {
   background: var(--surface-soft);
   color: var(--ink);
-  border-color: #34343a;
-}
+  border-color: #34343a}
 dialog::backdrop {
-  background: #000b;
-}
+  background: #000b}
 dialog label {
   display: grid;
   gap: 7px;
   font-size: 12px;
-  margin-bottom: 12px;
-}
+  margin-bottom: 12px}
 dialog .work-permissions label {
   display: flex;
-  margin: 0;
-}
+  margin: 0}
 .fixed-agent form {
-  margin-top: 22px;
-}
+  margin-top: 22px}
 .advanced-agent > summary {
   cursor: pointer;
   font-size: 12px;
-  color: var(--ink);
-}
+  color: var(--ink)}
 .advanced-agent > .page-heading {
-  display: none;
-}
+  display: none}
 .advanced-agent[open] > summary {
-  margin-bottom: 24px;
-}
+  margin-bottom: 24px}
 .gf-actions {
-  flex-wrap: wrap;
-}
+  flex-wrap: wrap}
 .gf-letter {
   background: var(--surface-soft);
-  border-color: var(--border);
-}
+  border-color: var(--border)}
 .gf-letter > small {
   display: block;
-  margin: 8px 0;
-}
+  margin: 8px 0}
 .gf-mail-body {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+  overflow-wrap: anywhere}
 .gf-error {
-  color: var(--ink) !important;
-}
+  color: var(--ink) !important}
 .conversation-top,
 .conversation-notice,
 .composer,
 .conversation-list,
 .contact-details {
   background: var(--surface-soft) !important;
-  border-color: #303036 !important;
-}
+  border-color: #303036 !important}
 .conversation-pane,
 .message-area,
 .message-area .messages {
-  background: var(--surface-soft) !important;
-}
+  background: var(--surface-soft) !important}
 .conversation-contacts .active {
-  background: var(--surface-soft) !important;
-}
+  background: var(--surface-soft) !important}
 .message {
   background: var(--surface-soft) !important;
   color: var(--ink);
-  border-color: #323238 !important;
-}
+  border-color: #323238 !important}
 .message.user {
-  background: var(--surface-soft) !important;
-}
+  background: var(--surface-soft) !important}
 .message p {
-  color: var(--ink) !important;
-}
+  color: var(--ink) !important}
 .message small {
-  color: var(--ink) !important;
-}
+  color: var(--ink) !important}
 .contact-details textarea,
 .composer textarea {
   background: var(--surface-soft) !important;
-  color: var(--ink) !important;
-}
+  color: var(--ink) !important}
 .btn.latest-messages {
   background: var(--surface-soft);
   border-color: #6f548d;
-  color: var(--ink);
-}
-[data-theme="dark"] .card,
-[data-theme="dark"] .toolbar,
-[data-theme="dark"] dialog {
-  background: var(--surface-soft);
-  border-color: var(--border);
-}
-[data-theme="dark"] .topbar {
-  background: var(--surface);
-}
-[data-theme="dark"] .sidebar {
-  background: #111;
-}
-[data-theme="dark"] input,
-[data-theme="dark"] select,
-[data-theme="dark"] textarea {
-  background: var(--surface-soft);
-  color: var(--ink);
-  border-color: #33333a;
-}
-[data-theme="dark"] .btn.primary {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: #100a1c;
-}
-[data-theme="dark"] .sidebar nav button.active {
-  background: var(--blue);
-  color: #100a1c;
-}
-@media (min-width: 761px) {
-}
+  color: var(--ink)}
+@
 @media (max-width: 1100px) {
   .work-home-grid {
-    grid-template-columns: 1fr;
-  }
+    grid-template-columns: 1fr}
   .work-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+    grid-template-columns: repeat(2, minmax(0, 1fr))}
 }
 @media (max-width: 760px) {
   .sidebar {
-    width: 218px;
-  }
+    width: 218px}
   .main-shell {
     margin-left: 0;
-    width: 100%;
-  }
+    width: 100%}
   .topbar {
     padding: 0 16px;
-    height: 56px;
-  }
+    height: 56px}
   main {
-    padding: 20px 16px;
-  }
+    padding: 20px 16px}
   .sidebar .brand {
-    justify-content: space-between;
-  }
+    justify-content: space-between}
   .sidebar .sidebar-logo {
-    width: 125px !important;
-  }
+    width: 125px !important}
   .work-stats {
-    gap: 10px;
-  }
+    gap: 10px}
   .work-stats article {
-    padding: 14px;
-  }
+    padding: 14px}
   .work-stats article > b {
-    font-size: 24px;
-  }
+    font-size: 24px}
   .sales-board {
-    grid-template-columns: repeat(7, 245px);
-  }
+    grid-template-columns: repeat(7, 245px)}
   .work-permissions {
-    grid-template-columns: 1fr;
-  }
+    grid-template-columns: 1fr}
   .work-tabs button {
-    padding: 10px 12px;
-  }
+    padding: 10px 12px}
   .work-pad {
-    padding: 16px;
-  }
+    padding: 16px}
   .work-title {
-    flex-wrap: wrap;
-  }
+    flex-wrap: wrap}
   .page-heading {
-    gap: 12px;
-  }
-}
-.sidebar nav button.active svg,
-[data-theme="dark"] .sidebar nav button.active svg {
-  color: #100a1c !important;
+    gap: 12px}
 }
 .contact-filters {
   padding: 15px 18px;
-  border-bottom: 1px solid var(--border);
-}
+  border-bottom: 1px solid var(--border)}
 .contact-filters > summary {
   cursor: pointer;
   font-size: 12px;
-  color: var(--ink);
-}
+  color: var(--ink)}
 .contact-filters .gf-filters {
   padding: 15px 0 0;
   border: 0;
-  background: none;
-}
+  background: none}
 .sales-column.blue .tiny-dot {
-  background: #7195db;
-}
+  background: #7195db}
 .sales-column.amber .tiny-dot {
-  background: #d5b865;
-}
+  background: #d5b865}
 .sales-column.cyan .tiny-dot {
-  background: #5eaebe;
-}
+  background: #5eaebe}
 .sales-column.green .tiny-dot {
-  background: #52bb91;
-}
+  background: #52bb91}
 .sales-column.red .tiny-dot {
-  background: #cc7a8c;
-}
+  background: #cc7a8c}
 
 .luiza-funnel{display:grid;gap:14px;margin-bottom:16px}
 .luiza-funnel small{display:block;color:var(--muted)}
@@ -888,26 +677,26 @@ dialog .work-permissions label {
 .temp-frio b{color:var(--ink)}.temp-morno b{color:var(--ink)}.temp-quente b{color:var(--green,var(--muted))}
 
 /* ---- Apple system: one blue action, pills for controls, 8px panels, no elevation ---- */
-h1 { font-weight: 600; letter-spacing: -0.022em; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.card .card { background: var(--bg); border-color: transparent; }
-.btn { border-radius: var(--pill); }
-.btn.primary { background: var(--blue); background-image: none; border-color: var(--blue); color: #fff; }
-.btn.primary:hover:not(:disabled) { background: #0077ed; }
-.status, .count-badge { border-radius: var(--pill); }
-input, select, textarea { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
-input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); outline: none; }
-button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-*:not(:focus):not(:focus-visible) { box-shadow: none !important; }
-.welcome-banner, .calendar-event.busy { background-image: none; }
-.sidebar nav button.active { background: var(--blue); background-image: none; color: #fff; }
-.sidebar nav button.active span, .sidebar nav button.active svg { color: #fff; }
-.sidebar .account b { color: #f5f5f7; }
-.sidebar .account small { color: #a1a1a6; }
-.sidebar nav button.active:hover:not(:disabled) { background: var(--blue); color: #fff; }
-.topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
-label { font-size: 12px; }
-.startup { background: var(--bg); color: var(--ink); }
-.access-logo, .startup-logo { filter: brightness(0) !important; background: transparent !important; }
-.access-card { border: 1px solid var(--border); background: var(--surface); }
-.access-screen { background: var(--bg); }
+h1 { font-weight: 600; letter-spacing: -0.022em}
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius)}
+.card .card { background: var(--bg); border-color: transparent}
+.btn { border-radius: var(--pill)}
+.btn.primary { background: var(--blue); background-image: none; border-color: var(--blue); color: #fff}
+.btn.primary:hover:not(:disabled) { background: #0077ed}
+.status, .count-badge { border-radius: var(--pill)}
+input, select, textarea { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink)}
+input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); outline: none}
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px}
+*:not(:focus):not(:focus-visible) { box-shadow: none !important}
+.welcome-banner, .calendar-event.busy { background-image: none}
+.sidebar nav button.active { background: var(--blue); background-image: none; color: #fff}
+.sidebar nav button.active span, .sidebar nav button.active svg { color: #fff}
+.sidebar .account b { color: #f5f5f7}
+.sidebar .account small { color: #a1a1a6}
+.sidebar nav button.active:hover:not(:disabled) { background: var(--blue); color: #fff}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border)}
+label { font-size: 12px}
+.startup { background: var(--bg); color: var(--ink)}
+.access-logo, .startup-logo { filter: brightness(0) !important; background: transparent !important}
+.access-card { border: 1px solid var(--border); background: var(--surface)}
+.access-screen { background: var(--bg)}

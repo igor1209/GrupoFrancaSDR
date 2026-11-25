@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-11-25 (17ª etapa) — Visual Apple (tema claro) e limpeza do CSS
+- Interface clara por tokens (`:root` em `workplace.css`): fundo #f5f5f7, texto #1d1d1f, borda #d2d2d7, ação #0071e3, painéis brancos com borda de 1px, raios 8px/pílula, foco com anel azul. Barra lateral escura preservada (identidade da marca). Roxo substituído por azul. Um botão azul por tela (Ligações: "Iniciar conversa").
+- Limpeza: removidas 47 regras do tema escuro, 30 sombras, 13 gradientes e 4 regras vazias (CSS 96,7 KB → 89,5 KB). Sombras só no anel de foco.
+- Não verificados visualmente: tela de login (logo sobre claro), modais, Configuração, Equipe, Funil e celular.
+- Frontend: 59 testes, tsc e build OK.
+
 ## 2026-11-25 (16ª etapa) — Painel completo da Luiza, latência e WhatsApp sugerido
 - **Sessão real validada:** duas ferramentas paralelas (`record_info`) rodaram, `response.completed` chegou, a conversa seguiu 90 s sem erro; o contato ficou "morno" (3 de 8) com uma nota.
 - Ligações individuais: lista "Conversas recentes da Luiza" (data, contato, duração, temperatura) para o gerente (`luiza_recent`).
