@@ -3,6 +3,8 @@ import {afterEach,expect,it} from 'vitest';
 import {cleanup,render,screen,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {LuizaConversations,LuizaFunnel} from './LuizaFunnel';
+import {MiniTable} from './components';
+import type {Lead,State} from './types';
 
 afterEach(cleanup);
 
@@ -48,4 +50,13 @@ it('lists the recent conversations with contact, duration and temperature',()=>{
 it('says so when there are no conversations yet',()=>{
   render(<LuizaConversations rows={[]}/>);
   expect(screen.getByText(/Nenhuma conversa registrada/i)).toBeTruthy();
+});
+
+it('shows the temperature next to the stage of a contact, and nothing for an unknown one',()=>{
+  const lead=(id:number)=>({id,name:'C'+id,company:'Empresa '+id,phase:'opening',blocked:0,paused:0}) as unknown as Lead;
+  const state={phases:{opening:'Abertura'},lead_temperature:{1:'quente'}} as unknown as State;
+  render(<MiniTable leads={[lead(1),lead(2)]} state={state} open={()=>{}}/>);
+  const rows=screen.getAllByRole('row').slice(1);
+  expect(rows[0].textContent).toContain('Quente');
+  expect(rows[1].textContent).not.toMatch(/Frio|Morno|Quente/);
 });

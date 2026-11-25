@@ -500,3 +500,17 @@ class RecentConversationsTests(unittest.TestCase):
         self.assertEqual((rows[2]["known"], rows[2]["temperature"]), (6, "quente"))
         self.assertEqual((rows[1]["known"], rows[1]["temperature"]), (0, ""))  # talked, but told us nothing yet
         self.assertEqual((rows[0]["lead_id"], rows[0]["name"]), (None, ""))
+
+    def test_lead_temperatures_only_include_contacts_that_told_us_something(self):
+        import tempfile
+        from pathlib import Path
+        from backend.team import TeamStore
+        with tempfile.TemporaryDirectory() as folder:
+            store = TeamStore(Path(folder) / "sdr.sqlite3")
+            warm, quiet, other = (store.create(n, "", n + "@example.test") for n in ("Ana", "Bia", "Caio"))
+            for field in ("company", "activity", "difficulty"):
+                store.record_info(warm, field, "valor")
+            store.record_info(other, "company", "valor")
+            result = store.lead_temperatures({warm, quiet})  # "other" is outside the caller's portfolio
+            store.db.close()
+        self.assertEqual(result, {warm: "morno"})

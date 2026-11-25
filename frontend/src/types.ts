@@ -87,6 +87,7 @@ export interface LuizaConversation {
 }
 export interface State {
   user?: User;
+  lead_temperature?: Record<number, string>;
   luiza?: Record<number, LuizaStats> | null;
   luiza_recent?: LuizaConversation[];
   team?: Team;

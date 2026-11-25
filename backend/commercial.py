@@ -223,6 +223,15 @@ class GrowthStore(WorkspaceStore):
             self.db.execute('INSERT OR IGNORE INTO gf_voice_sessions(cid,user_id,lead_id,seconds,created) VALUES (?,?,?,?,?)',
                             (cid, user_id, lead_id, max(0, int(seconds)), stamp()))
 
+    def lead_temperatures(self, ids):
+        """{lead_id: 'frio'|'morno'|'quente'} for the given contacts that told Luiza something."""
+        ids = sorted(ids)
+        if not ids:
+            return {}
+        rows = self.db.execute('SELECT lead_id,count(*) FROM gf_lead_info WHERE lead_id IN (%s) GROUP BY lead_id'
+                               % ','.join('?' * len(ids)), ids)
+        return {r[0]: temperature(r[1]) for r in rows}
+
     def luiza_recent(self, limit=30):
         """Latest Luiza conversations: who, how long, and how much the contact has told us."""
         rows = self.db.execute("""SELECT s.cid,s.created,s.seconds,s.lead_id,COALESCE(l.name,'') name,COALESCE(l.company,'') company,
