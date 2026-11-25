@@ -70,7 +70,7 @@
 .gf-result {
   padding: 18px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 .gf-preview {
@@ -105,7 +105,7 @@
   overflow-wrap: anywhere;
 }
 .gf-error {
-  color: var(--ink);
+  color: #ff9eaa;
   line-height: 1.6;
 }
 .gf-stat {
@@ -140,7 +140,7 @@
 }
 .gf-pad summary {
   cursor: pointer;
-  color: var(--ink);
+  color: #a5c4ff;
   font-size: 12px;
 }
 @media (max-width: 900px) {

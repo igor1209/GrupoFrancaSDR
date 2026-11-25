@@ -8,7 +8,7 @@ import "@fontsource/inter/latin-700.css";
 import "./styles.css";
 import "./visual.css";
 import "./workplace.css";
-document.documentElement.dataset.theme = "light";
+document.documentElement.dataset.theme = "dark";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

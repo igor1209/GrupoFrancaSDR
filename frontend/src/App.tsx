@@ -34,7 +34,7 @@ export default function App(){
   const notify=useCallback((text:string,error=false)=>setToast({text,error}),[]);
   const load=useCallback(async()=>{setState(await api<State>('/api/state'));setError('');},[]);
   useEffect(()=>{
-    document.documentElement.dataset.theme='light';
+    document.documentElement.dataset.theme='dark';
     connect().then(async s=>{setSession(s);if(s.user&&!s.user.must_change){
       if(s.user.role==='manager')await api('/api/action',{action:'gf_automation',enabled:false});
       await load();
