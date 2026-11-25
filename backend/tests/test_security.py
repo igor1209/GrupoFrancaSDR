@@ -203,3 +203,36 @@ class HTTPSecurityTests(unittest.TestCase):
             self.assertIsNone(self.client.get('/api/session').json()['user'])
             self.assertEqual(self.client.post('/api/auth/mfa-start',json={},headers=headers).status_code,200)
 
+
+
+class LocalKeyFileTests(unittest.TestCase):
+    def write(self, folder, name, text, mode=0o600):
+        path = Path(folder) / name
+        path.write_text(text, encoding="ascii")
+        path.chmod(mode)
+        return path
+
+    def test_voice_key_is_loaded_from_a_private_file_and_environment_wins(self):
+        from backend.security import load_voice_key
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write(folder, "openai.key", "sk-" + "a" * 30 + "\n")
+            with patch.dict(os.environ, {}, clear=True):
+                load_voice_key(path)
+                self.assertEqual(os.environ["GF_VOICE_OPENAI_API_KEY"], "sk-" + "a" * 30)
+            with patch.dict(os.environ, {"GF_VOICE_OPENAI_API_KEY": "sk-from-process-" + "b" * 10}, clear=True):
+                load_voice_key(path)
+                self.assertTrue(os.environ["GF_VOICE_OPENAI_API_KEY"].startswith("sk-from-process"))
+
+    def test_key_files_readable_by_others_or_malformed_are_refused(self):
+        from backend.security import load_mfa_key, load_voice_key
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {}, clear=True):
+            open_file = self.write(folder, "open.key", "sk-" + "a" * 30, mode=0o644)
+            with self.assertRaisesRegex(RuntimeError, "Permissões inseguras"):
+                load_voice_key(open_file)
+            bad_voice = self.write(folder, "bad.key", "not-a-key")
+            with self.assertRaisesRegex(RuntimeError, "Formato inválido"):
+                load_voice_key(bad_voice)
+            bad_mfa = self.write(folder, "mfa.key", base64.urlsafe_b64encode(b"short").decode())
+            with self.assertRaisesRegex(RuntimeError, "Formato inválido"):
+                load_mfa_key(bad_mfa)
+            self.assertNotIn("GF_VOICE_OPENAI_API_KEY", os.environ)

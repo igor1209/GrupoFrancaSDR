@@ -9,8 +9,7 @@ Python 3.13+, Node 20+, Chromium ou Firefox. Linux (Kali) é o ambiente de refer
 ## Instalação
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt            # produção
-pip install -r requirements-dev.txt        # testes
+pip install -r requirements.txt            # produção e testes
 (cd frontend && npm ci)
 (cd whatsapp_bridge && npm ci)             # só se usar WhatsApp
 ```
@@ -25,10 +24,10 @@ Porta 8780 ocupada = outra instância rodando; pare-a antes (`ss -ltnp | grep 87
 
 ## Testes
 ```bash
-python3 verificar_testes_offline.py         # backend, sem rede (unittest)
+python3 ferramentas.py testes               # backend, sem rede (unittest)
 (cd frontend && npm test && npm run build)  # vitest + tsc + vite
 ```
-O runner redireciona `diagnostics/voice_events.log` e `diagnostics/security.log` para pastas temporárias
+O comando `testes` redireciona `diagnostics/voice_events.log` e `diagnostics/security.log` para pastas temporárias
 (`GF_VOICE_EVENT_LOG`, `GF_SECURITY_LOG`).
 
 ## Estrutura
@@ -41,7 +40,9 @@ O runner redireciona `diagnostics/voice_events.log` e `diagnostics/security.log`
 | `backend/voice/` | Voz (ver abaixo) |
 | `frontend/src/` | Interface (`App.tsx` navegação; `Platform.tsx`, `Workplace.tsx`, `Voice.tsx`, `LuizaLive.tsx`…) |
 | `diagnostics/` | Logs locais e sonda de microfone (não versionar conteúdo sensível) |
-| `PROJECT_STATUS.md`, `PENDING.md` (inclui o roadmap), `CHANGELOG.md`, `DECISIONS.md` | Estado, pendências e decisões vivas — leia antes de mexer |
+| `iniciar.py` | Inicia a plataforma (`--publica`: entrada pública de voz, 8781) |
+| `ferramentas.py` | Utilitários: `chave`, `config`, `diagnostico`, `banco`, `microfone`, `testes` (`python ferramentas.py --help`) |
+| `ESTADO.md`, `CHANGELOG.md` | Inventário, pendências, decisões e roadmap vivos — leia antes de mexer |
 
 ## Arquitetura
 - **Backend** `backend/`: `main.py` (FastAPI, middleware de sessão/origem/CSRF), `team.py` (usuários, sessões, permissões), `commercial.py` (leads, funil, cadências), `core.py`, `franca_ai.py`, `google_accounts.py` + `calendar_view.py`, `whatsapp.py` + `whatsapp_bridge/` (Node), `mfa.py`, `security.py`.
@@ -64,7 +65,7 @@ A chave nunca chega ao navegador. Configuração (variáveis de ambiente do proc
 `GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`). Veja `docs/historico/GUIA_TESTE_VOZ_NAVEGADOR.md`.
 
 ## Manutenção
-- Antes de alterar: leia a seção Arquitetura abaixo, `DECISIONS.md` e `PENDING.md`; escreva o teste que falha primeiro.
-- Não relaxe CSP, origem, token, MFA, prazo absoluto de sessão nem sessão única de voz sem registrar em `DECISIONS.md`.
+- Antes de alterar: leia a seção Arquitetura abaixo e `ESTADO.md`; escreva o teste que falha primeiro.
+- Não relaxe CSP, origem, token, MFA, prazo absoluto de sessão nem sessão única de voz sem registrar em `ESTADO.md` (Decisões).
 - Validação semântica de data/hora falada está **bloqueada** (ver `docs/historico/PROGRESSO_SDR.md`).
 - Arquivos grandes candidatos a divisão futura (não alterados por falta de necessidade comprovada): `Platform.tsx`, `commercial.py`, `Workplace.tsx`, `voice/store.py`, `Voice.tsx`.

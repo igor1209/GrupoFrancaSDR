@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-11-24 (9ª etapa) — Limpeza estrutural: menos arquivos, sem duplicação
+- **Bug corrigido:** `requirements.txt` não listava `httpx`, que `voice/live.py` importa em produção; uma instalação limpa não subiria. Adicionado, e `requirements-dev.txt` (só `-r` + `httpx`) removido.
+- **Bug corrigido (teste vermelho→verde):** o verificador do banco tinha uma lista própria de permissões sem `voice` e acusava FALHA em todo gerente válido. Agora usa `backend.team.PERMISSIONS`.
+- Unidos em `ferramentas.py` (subcomandos `chave`, `config`, `diagnostico`, `banco`, `microfone`, `testes`): `configurar_voz_linux.py`, `verificar_config_voz.py`, `diagnosticar_voz.py`, `verificar_plataforma.py`, `diagnosticar_microfone_local.py`, `verificar_testes_offline.py`.
+- `iniciar_voz_publica.py` → `iniciar.py --publica`. `seguranca_local.py` → `backend/security.py` (`load_mfa_key`, `load_voice_key`, `valid_voice_key`; 2 testes novos).
+- Removidos: `configuracao_local.py` (cofre DPAPI do Windows; no Linux era um no-op chamado por 3 scripts) e seus 2 testes. Documentos obsoletos `INSTALAR_ATUALIZACAO_WINDOWS.md` e `LIMPEZA_PROJETO.md`.
+- `PROJECT_STATUS.md` + `PENDING.md` + `DECISIONS.md` → `ESTADO.md`. `test_instalacao_voz.py` → `test_ferramentas.py`.
+- Backups antigos (`backup_local`, `backup_atualizacoes`, 218 MB) arquivados em `~/GrupoFrancaSDR_backups_antigos_20261124.tar.gz` (verificado: 6.846 arquivos, gzip íntegro) e removidos do projeto.
+- Comandos novos: `python3 ferramentas.py testes` (antes `verificar_testes_offline.py`); `python3 iniciar.py --publica`.
+- Testes: backend 241 OK, frontend 48 OK, tsc e build OK.
+
 ## 2026-11-24 (8ª etapa) — Correções da auditoria e arquivos que deviam estar juntos
 - **Bug corrigido (teste vermelho→verde):** a Luiza chamava a OpenAI de forma bloqueante dentro de uma rota `async`; o servidor inteiro parava até 20 s. Agora roda em `run_in_threadpool` (`voice/live.py`).
 - Origens permitidas e limite de 1,2 MB agora vêm de `security.py` (`LOCAL_ORIGINS`, `MAX_JSON_BYTES`); removidas as cópias em `main.py` e na Luiza, e os cabeçalhos repetidos do filtro `local_session`.

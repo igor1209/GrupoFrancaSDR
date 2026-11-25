@@ -10,7 +10,6 @@ private/
 *.key
 *.pem
 backup_local/
-backup_atualizacoes/
 diagnostics/*.log
 diagnostics/npm_audit_offline*.json
 diagnostics/microfone_resultado.json

@@ -1,27 +1,49 @@
-"""Start the compiled React UI and API together, on localhost only."""
-from pathlib import Path
-from configuracao_local import load_local_settings
-load_local_settings()
-from seguranca_local import load_mfa_key, load_voice_key
-load_mfa_key()
-load_voice_key()
+"""Inicia a interface compilada e a API, só em localhost.
+
+`--publica` inicia no lugar a entrada pública de voz (porta 8781, atrás de proxy HTTPS; nunca
+expõe o painel). A telefonia continua desativada pelo controle do banco.
+"""
+import argparse
+import os
 import socket
 import threading
 import webbrowser
+from pathlib import Path
+
 import uvicorn
 
-if __name__ == '__main__':
-    if not (Path(__file__).parent/'frontend/dist/index.html').exists():
+
+def local():
+    from backend.security import load_mfa_key, load_voice_key
+    load_mfa_key()
+    load_voice_key()
+    if not (Path(__file__).parent / 'frontend/dist/index.html').exists():
         raise SystemExit('Interface compilada ausente. Em frontend/, execute: npm run build')
     with socket.socket() as probe:
-        if probe.connect_ex(('127.0.0.1',8780))==0:
+        if probe.connect_ex(('127.0.0.1', 8780)) == 0:
             raise SystemExit('Porta 8780 em uso. Feche a outra instancia ou abra http://127.0.0.1:8780')
+
     def open_when_ready():
         for _ in range(60):
             with socket.socket() as check:
-                if check.connect_ex(('127.0.0.1',8780))==0:
+                if check.connect_ex(('127.0.0.1', 8780)) == 0:
                     webbrowser.open('http://127.0.0.1:8780')
                     return
             threading.Event().wait(.5)
-    threading.Thread(target=open_when_ready,daemon=True).start()
-    uvicorn.run('backend.main:app',host='127.0.0.1',port=8780,log_level='info')
+    threading.Thread(target=open_when_ready, daemon=True).start()
+    uvicorn.run('backend.main:app', host='127.0.0.1', port=8780, log_level='info')
+
+
+def publica():
+    from backend.voice.public import database_path
+    if not os.getenv('GF_SDR_DATA_DIR') or not database_path().is_file():
+        raise SystemExit('Defina GF_SDR_DATA_DIR com a pasta de dados existente e inicie a plataforma primeiro.')
+    uvicorn.run('backend.voice.public:app', host='127.0.0.1', port=8781,
+                proxy_headers=False, access_log=False, ws_max_size=32768,
+                ws_max_queue=16, limit_concurrency=30)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--publica', action='store_true', help='entrada pública de voz (8781)')
+    (publica if parser.parse_args().publica else local)()

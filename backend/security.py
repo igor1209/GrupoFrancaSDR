@@ -1,4 +1,5 @@
 """Local HTTP security controls. No credentials or request bodies are logged."""
+import base64
 from collections import deque
 from datetime import datetime, timezone
 import hashlib
@@ -17,6 +18,7 @@ from fastapi.responses import JSONResponse
 LOCAL_ORIGINS = frozenset({"http://127.0.0.1:8780", "http://localhost:8780",
                            "http://127.0.0.1:5173", "http://localhost:5173"})
 MAX_JSON_BYTES = 1_200_000
+PRIVATE_DIR = Path(__file__).resolve().parent.parent / "private"
 SECURITY_LOG = logging.getLogger("grupo_franca.security")
 class PrivateRotatingFileHandler(RotatingFileHandler):
     def doRollover(self):
@@ -134,3 +136,44 @@ def session_key(request, database):
 
 def new_request_id():
     return secrets.token_hex(8)
+
+
+def _private_file(path):
+    """Read a secret file only if it is a regular file readable by its owner alone."""
+    if not path.exists():
+        return None
+    if path.is_symlink() or path.stat().st_mode & 0o077:
+        raise RuntimeError(f"Permissões inseguras de {path.name}.")
+    return path.read_text(encoding="ascii").strip()
+
+
+def load_mfa_key(key_file=None):
+    """The process environment wins; private/mfa.key is the Linux restart fallback."""
+    if os.getenv("GF_SECURITY_MFA_KEY"):
+        return
+    encoded = _private_file(Path(key_file) if key_file else PRIVATE_DIR / "mfa.key")
+    if encoded is None:
+        return
+    try:
+        raw = base64.b64decode(encoded, altchars=b"-_", validate=True)
+    except ValueError:
+        raw = b""
+    if len(raw) != 32:
+        raise RuntimeError("Formato inválido da chave MFA local.")
+    os.environ["GF_SECURITY_MFA_KEY"] = encoded
+
+
+def valid_voice_key(value):
+    return value.startswith("sk-") and 20 <= len(value) <= 500 and not any(c.isspace() for c in value)
+
+
+def load_voice_key(key_file=None):
+    """The process environment wins; private/openai.key is the Linux restart fallback."""
+    if os.getenv("GF_VOICE_OPENAI_API_KEY"):
+        return
+    value = _private_file(Path(key_file) if key_file else PRIVATE_DIR / "openai.key")
+    if value is None:
+        return
+    if not valid_voice_key(value):
+        raise RuntimeError("Formato inválido da chave de voz local.")
+    os.environ["GF_VOICE_OPENAI_API_KEY"] = value
