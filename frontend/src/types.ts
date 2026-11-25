@@ -66,8 +66,18 @@ export interface Config {
   invite: string;
   knowledge: string;
 }
+export interface LuizaStats {
+  conversations: number;
+  over_30s: number;
+  seconds_total: number;
+  seconds_avg: number;
+  contacts: number;
+  qualified: number;
+  temperatures: { frio: number; morno: number; quente: number };
+}
 export interface State {
   user?: User;
+  luiza?: Record<number, LuizaStats> | null;
   team?: Team;
   leads: Lead[];
   meetings: Meeting[];

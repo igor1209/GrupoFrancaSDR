@@ -393,5 +393,6 @@ class ConversationRecordTests(unittest.TestCase):
         stats = store.luiza_stats()[7]
         store.db.close()
         self.assertEqual((stats["conversations"], stats["over_30s"], stats["seconds_total"], stats["seconds_avg"]), (5, 3, 280, 56))
+        self.assertEqual(stats["contacts"], 3)  # distinct contacts that talked to Luiza
         self.assertEqual(stats["qualified"], 2)  # any contact that told us something; "none" told nothing
         self.assertEqual(stats["temperatures"], {"frio": 1, "morno": 0, "quente": 1})

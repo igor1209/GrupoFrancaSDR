@@ -138,7 +138,7 @@ export function VoicePanel({state,mode='calls'}:{state:State;mode?:'calls'|'retu
   const name=(id:number)=>state.leads.find(l=>l.id===id)?.name||'Contato #'+id;
   return <section className="voice-section"><Header title={title} description="Fila, resultados e revisão comercial. Horários de Brasília.">{mode==='calls'&&authorized&&<Button disabled={busy||!data?.readiness.version_id} onClick={()=>setManualKey(crypto.randomUUID().replaceAll('-',''))}>Registrar tentativa manual</Button>}<Button onClick={()=>void refresh()} disabled={busy||!authorized}><RefreshCw size={15}/>Atualizar</Button></Header>
     {!authorized?<p>O gerente precisa liberar a permissão de ligações para esta conta.</p>:<>
-      {mode==='calls'&&<LuizaLive keyStatus={data?.configuration_status?.GF_VOICE_OPENAI_API_KEY??'ausente'} leads={state.leads}/>}
+      {mode==='calls'&&<LuizaLive keyStatus={data?(data.configuration_status?.GF_VOICE_OPENAI_API_KEY??'ausente'):'verificando'} leads={state.leads}/>}
       {error&&<p role="alert">{error}</p>}
       {data&&<>
         <p className="voice-notice"><b>Telefonia: {data.telephony_hold?'desativada':states[data.readiness.state]}</b> · Origem: {data.readiness.from_number||'Não configurada'} · {policyText(data.readiness.policy)} · Brasília{!data.readiness.enabled&&' · A fila comercial aguarda ativação.'}</p>

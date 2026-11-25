@@ -239,7 +239,7 @@ class GrowthStore(WorkspaceStore):
                 temperatures[temperature(count)] += 1
             result[days] = {'conversations': len(rows), 'over_30s': sum(1 for r in rows if r['seconds'] >= 30),
                             'seconds_total': total, 'seconds_avg': round(total / len(rows)) if rows else 0,
-                            'qualified': len(known), 'temperatures': temperatures}
+                            'contacts': len(leads), 'qualified': len(known), 'temperatures': temperatures}
         return result
 
     def save_profile(self, lid, values):

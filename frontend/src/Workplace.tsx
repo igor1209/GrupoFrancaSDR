@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { api, csv, date } from "./api";
+import { LuizaFunnel } from "./LuizaFunnel";
 import { Avatar, Button, Empty, Header, Modal, NewButton } from "./components";
 import { FrancaAI, Integrations } from "./Platform";
 import { can, commercialStage, type Action, type State, type User } from "./types";
@@ -79,6 +80,7 @@ export function Overview({
           </article>
         ))}
       </div>
+      {state.luiza && <LuizaFunnel stats={state.luiza} />}
       <div className="work-home-grid">
         <section className="card work-pad">
           <div className="work-title">

@@ -36,3 +36,10 @@ it('shows no contact choice when the page has no contacts',()=>{
   render(<LuizaLive keyStatus="configurada"/>);
   expect(screen.queryByLabelText(/Contato para a Luiza qualificar/i)).toBeNull();
 });
+
+it('says it is checking the key, instead of claiming it is missing, until the server answers',()=>{
+  render(<LuizaLive keyStatus="verificando"/>);
+  expect(screen.getByText(/Verificando/i)).toBeTruthy();
+  expect(screen.queryByText(/Configure a chave/i)).toBeNull();
+  expect((screen.getByRole('button',{name:'Iniciar conversa com a Luiza'}) as HTMLButtonElement).disabled).toBe(true);
+});

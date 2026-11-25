@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-11-24 (12ª etapa) — Painel da Luiza na Visão geral (visão do gerente)
+- Backend: `gf_voice_sessions` (uma linha por conversa: quando, quanto tempo, com quem; nunca a fala) gravada ao encerrar; `luiza_stats()` para 7/30/90 dias (conversas, +30 s, tempo, contatos, qualificados, temperatura); `state.luiza` só para o gerente. Qualificado = contato que disse ao menos uma informação; a temperatura (frio/morno/quente) indica a chance de fechar. O roteiro da Luiza ganhou tratamento de excelência para todos.
+- Frontend: `LuizaFunnel.tsx` na Visão geral (filtro de período, 4 cartões, funil em escada, 2 taxas, temperatura), no estilo do painel existente; nada do que existia foi removido.
+- Correção: a tela de Ligações mostrava "Chave: ausente" e desabilitava o botão enquanto os dados carregavam; agora mostra "verificando…".
+- Testes: backend 253 OK, frontend 54 OK, tsc e build OK. Agendamentos/mensagens (2b/2c) e ligações atendidas/horas de pico (telefonia) ficaram de fora do funil, sem números inventados.
+
 ## 2026-11-24 (11ª etapa) — Luiza fase 2a: temperatura do lead calculada pelo servidor
 - Ferramenta trocada de `record_result` (classificação escolhida pelo modelo) para `record_info(field, value)`: a Luiza registra cada informação dita (empresa, atividade, dificuldade, processo, interesse, decisor, prazo, próximo passo); o servidor guarda a última resposta por campo (`gf_lead_info`) e calcula frio (0–2), morno (3–5) ou quente (6–8) em `commercial.temperature`. O modelo não pode atribuir a temperatura.
 - Quando a temperatura muda, grava uma nota no contato ("Luiza (voz): lead morno (3 de 8 informações)"). O log registra só o campo e a contagem, nunca o valor.
