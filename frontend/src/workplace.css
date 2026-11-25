@@ -4,12 +4,12 @@
   --bg: #000;
   --surface: #0c0c0c;
   --surface-soft: #141414;
-  --ink: #f1f1f1;
-  --muted: #a0a0a7;
-  --border: #27272b;
-  --blue: #aa8af0;
+  --ink: #e1ece8;
+  --muted: #9aa8a3;
+  --border: #242a28;
+  --blue: #1473e6;
   --green: #28bf8b;
-  --violet: #aa8af0;
+  --violet: #6aa6f2;
   --amber: #dfba56;
   --shadow: none;
   color-scheme: dark;
@@ -78,7 +78,7 @@ main {
   color: #fff;
 }
 .sidebar nav button.active {
-  background: #b494f5;
+  background: var(--blue);
   color: #080808;
   box-shadow: none;
   font-weight: 600;
@@ -190,16 +190,16 @@ h3 {
   border-color: #5a506d;
 }
 .btn.primary {
-  background: #b494f5;
-  border-color: #b494f5;
-  color: #100a1c;
+  background: var(--blue);
+  border-color: var(--blue);
+  color: rgba(20,115,230,.28);
 }
 .btn.primary:hover:not(:disabled) {
-  background: #c6acf9;
-  border-color: #c6acf9;
+  background: var(--blue);
+  border-color: var(--blue);
 }
 .btn.text {
-  color: #bda3ee;
+  color: var(--violet);
   background: transparent;
 }
 .btn.icon {
@@ -216,7 +216,7 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: #b494f5;
+  border-color: var(--blue);
   box-shadow: 0 0 0 2px #b494f518;
 }
 label {
@@ -228,7 +228,7 @@ textarea::placeholder {
 }
 .avatar {
   background: #252329;
-  color: #cfb9f4;
+  color: var(--violet);
   border: 1px solid #343039;
 }
 .status {
@@ -238,8 +238,8 @@ textarea::placeholder {
 }
 .status.blue,
 .status.violet {
-  color: #ccb5fa;
-  background: #251c36;
+  color: var(--violet);
+  background: rgba(20,115,230,.28);
 }
 .status.green {
   background: #102a21;
@@ -320,7 +320,7 @@ table tbody tr:hover {
 .work-stats article svg {
   grid-column: 2;
   grid-row: 1;
-  color: #b89ae9;
+  color: var(--violet);
 }
 .work-stats article > span {
   font-size: 11px;
@@ -371,7 +371,7 @@ table tbody tr:hover {
 .funnel-track i {
   display: block;
   height: 100%;
-  background: #aa8ae2;
+  background: var(--blue);
   border-radius: 4px;
 }
 .work-list-row {
@@ -401,7 +401,7 @@ table tbody tr:hover {
 }
 .count-badge {
   background: #29252f;
-  color: #cfb9f4;
+  color: var(--violet);
   font-size: 11px;
   padding: 4px 8px;
   border-radius: 6px;
@@ -423,8 +423,8 @@ table tbody tr:hover {
   font-size: 12px;
 }
 .work-tabs button.active {
-  color: #d3baff;
-  border-bottom-color: #b494f5;
+  color: var(--violet);
+  border-bottom-color: var(--blue);
 }
 .work-filter {
   margin-bottom: 20px;
@@ -471,7 +471,7 @@ table tbody tr:hover {
 }
 .work-permissions input,
 .work-check input {
-  accent-color: #ac86ee;
+  accent-color: var(--blue);
 }
 .sales-board {
   display: grid;
@@ -515,7 +515,7 @@ table tbody tr:hover {
   border-top: 2px solid #cfb052;
 }
 .sales-column.violet {
-  border-top: 2px solid #ac8fe8;
+  border-top: 2px solid var(--blue);
 }
 .sales-column.cyan {
   border-top: 2px solid #5eaebe;
@@ -558,7 +558,7 @@ table tbody tr:hover {
   font-size: 12px;
 }
 .sales-lead-title button:hover {
-  color: #c7a6fd;
+  color: var(--violet);
 }
 .sales-lead-title svg {
   color: #777;
@@ -585,8 +585,8 @@ table tbody tr:hover {
   opacity: 0.4;
 }
 .sales-column.drop-target {
-  background: #20182f;
-  box-shadow: inset 0 0 0 1px #ad87ed;
+  background: rgba(20,115,230,.28);
+  box-shadow: inset 0 0 0 1px var(--blue);
 }
 .sales-empty {
   font-size: 11px;
@@ -599,7 +599,7 @@ table tbody tr:hover {
   height: 7px;
   display: inline-block;
   border-radius: 50%;
-  background: #a187d2;
+  background: var(--blue);
 }
 .tiny-dot.blue {
   background: #7195db;
@@ -642,7 +642,7 @@ table tbody tr:hover {
   margin-bottom: 12px;
 }
 .access-title svg {
-  color: #ba9bf1;
+  color: var(--violet);
 }
 .access-title h1 {
   font-size: 22px;
@@ -749,9 +749,9 @@ dialog .work-permissions label {
   color: #eee !important;
 }
 .btn.latest-messages {
-  background: #322444;
-  border-color: #6f548d;
-  color: #e2d2ff;
+  background: rgba(20,115,230,.28);
+  border-color: var(--blue);
+  color: var(--ink);
 }
 [data-theme="dark"] .card,
 [data-theme="dark"] .toolbar,
@@ -773,13 +773,13 @@ dialog .work-permissions label {
   border-color: #33333a;
 }
 [data-theme="dark"] .btn.primary {
-  background: #b494f5;
-  border-color: #b494f5;
-  color: #100a1c;
+  background: var(--blue);
+  border-color: var(--blue);
+  color: rgba(20,115,230,.28);
 }
 [data-theme="dark"] .sidebar nav button.active {
-  background: #b494f5;
-  color: #100a1c;
+  background: var(--blue);
+  color: rgba(20,115,230,.28);
 }
 @media (min-width: 761px) {
 }
@@ -842,7 +842,7 @@ dialog .work-permissions label {
 }
 .sidebar nav button.active svg,
 [data-theme="dark"] .sidebar nav button.active svg {
-  color: #100a1c !important;
+  color: rgba(20,115,230,.28) !important;
 }
 .contact-filters {
   padding: 15px 18px;
@@ -851,7 +851,7 @@ dialog .work-permissions label {
 .contact-filters > summary {
   cursor: pointer;
   font-size: 12px;
-  color: #c9bedc;
+  color: var(--violet);
 }
 .contact-filters .gf-filters {
   padding: 15px 0 0;
@@ -880,22 +880,20 @@ dialog .work-permissions label {
 .stair{display:grid;gap:6px}
 .stair>div{display:grid;grid-template-columns:minmax(120px,max-content) 1fr auto;gap:10px;align-items:center;font-size:12px}
 .stair>div>i{display:block;height:22px;border-radius:6px;background:var(--blue)}
-.stair>div:nth-child(2)>i{background:#8b6ff5}
+.stair>div:nth-child(2)>i{background:var(--violet)}
 .stair>div:nth-child(3)>i{background:var(--green,#1f9d6b)}
 .temp-frio b{color:#6ea8ff}.temp-morno b{color:#f2b34a}.temp-quente b{color:var(--green,#1f9d6b)}
 
 /* ---- Glass (Apple-style) over the black identity: light sits behind, panels are translucent ---- */
-:root { --glass: rgba(255,255,255,.075); --glass-line: rgba(255,255,255,.14); --glass-blur: blur(26px) saturate(170%); }
+:root { --glass: rgba(225,236,232,.06); --glass-line: rgba(225,236,232,.14); --glass-blur: blur(26px) saturate(170%); }
 html, body { background: #000; }
 [data-theme="dark"] .app-shell, [data-theme="dark"] .main-shell, [data-theme="dark"] main { background: transparent; }
 [data-theme="dark"] .app-shell { position: relative; isolation: isolate; }
 [data-theme="dark"] .app-shell::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(70vw 58vh at 92% -10%, rgba(122,84,255,.70), transparent 70%),
-    radial-gradient(64vw 54vh at -4% 104%, rgba(30,112,255,.58), transparent 70%),
-    radial-gradient(44vw 38vh at 46% 44%, rgba(255,86,170,.20), transparent 70%),
-    radial-gradient(40vw 34vh at 100% 92%, rgba(52,196,255,.24), transparent 70%);
+    radial-gradient(60vw 50vh at 92% -10%, rgba(20,115,230,.26), transparent 70%),
+    radial-gradient(55vw 46vh at -4% 104%, rgba(225,236,232,.07), transparent 70%);
 }
 [data-theme="dark"] .sidebar { background: rgba(16,16,20,.55); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-right: 1px solid var(--glass-line); }
 [data-theme="dark"] .brand, [data-theme="dark"] .official-logo, [data-theme="dark"] .sidebar-logo { background: transparent !important; border-color: var(--glass-line); }
@@ -908,5 +906,6 @@ html, body { background: #000; }
 dialog::backdrop { background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 [data-theme="dark"] .btn { background: rgba(255,255,255,.07); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--glass-line); border-radius: 980px; }
 [data-theme="dark"] .btn:hover:not(:disabled) { background: rgba(255,255,255,.12); }
-[data-theme="dark"] .btn.primary { background: var(--blue); border-color: transparent; color: #0c0614; }
+[data-theme="dark"] .btn.primary { background: var(--blue); border-color: transparent; color: #fff; }
 [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { background: rgba(255,255,255,.06); border: 1px solid var(--glass-line); color: var(--ink); }
+[data-theme="dark"] .sidebar nav button.active, [data-theme="dark"] .sidebar nav button.active span { color: #fff; }
