@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { LogIn, ShieldCheck } from "lucide-react";
-import { Brand } from "./Brand";
-import { Button } from "./components";
+import { Brand, Button } from "./components";
 import { api, connect } from "./api";
 import type { Session } from "./types";
 

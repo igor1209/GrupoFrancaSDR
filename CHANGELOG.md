@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-11-24 (8ª etapa) — Correções da auditoria e arquivos que deviam estar juntos
+- **Bug corrigido (teste vermelho→verde):** a Luiza chamava a OpenAI de forma bloqueante dentro de uma rota `async`; o servidor inteiro parava até 20 s. Agora roda em `run_in_threadpool` (`voice/live.py`).
+- Origens permitidas e limite de 1,2 MB agora vêm de `security.py` (`LOCAL_ORIGINS`, `MAX_JSON_BYTES`); removidas as cópias em `main.py` e na Luiza, e os cabeçalhos repetidos do filtro `local_session`.
+- Backups de início (`antes_react_*`) agora mantêm só os 10 mais recentes (`main.prune_backups`, com teste). **Na próxima inicialização os mais antigos serão apagados** (hoje são 43).
+- Mensagem de falta do conector WhatsApp cita Node 22.12 e `npm ci` (com teste).
+- Arquivos unidos, sem mudar comportamento: `service.py` e `workspace.py` → `commercial.py`; `session_gate.py` e `events_log.py` → `voice/live.py`; `Brand.tsx` → `components.tsx`; `assets.d.ts` → `vite-env.d.ts`; `correcoes.css` → `visual.css`; `ARCHITECTURE.md` → `README.md`; `ROADMAP.md` → `PENDING.md`.
+- `arquivo_local/` movida para `backup_local/`. `backup_atualizacoes/` continua na raiz (pasta somente leitura).
+- Testes: backend 239 OK, frontend 48 OK, tsc e build OK.
+
 ## 2026-11-24 (7ª etapa) — Enxugamento do projeto (comportamento idêntico)
 - Backup Git criado: repositório privado `igor1209/GrupoFrancaSDR` (a árvore ativa agora tem histórico Git).
 - Documentação: 8 documentos históricos movidos para `docs/historico/`; `LEIA_PRIMEIRO.md` removido (conteúdo no `README.md`); criado `CLAUDE.md` com o essencial para novas sessões.

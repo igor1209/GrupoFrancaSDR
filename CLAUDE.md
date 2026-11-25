@@ -1,7 +1,7 @@
 # GrupoFrancaSDR — leia isto primeiro
 
 Plataforma comercial: FastAPI + SQLite (`backend/`), React/TS/Vite (`frontend/`), ponte WhatsApp em Node (`whatsapp_bridge/`).
-Voz: **Luiza**, via OpenAI GPT-Live (`gpt-live-1.1`, voz `bossa`, WebRTC). Detalhes em `README.md` e `ARCHITECTURE.md`.
+Voz: **Luiza**, via OpenAI GPT-Live (`gpt-live-1.1`, voz `bossa`, WebRTC). Detalhes e arquitetura em `README.md`.
 
 ## Comandos
 - Iniciar: `cd frontend && npm run build && cd .. && python iniciar.py` (porta 8780; `GF_SDR_DATA_DIR` deve apontar para o diretório de dados EXISTENTE).
@@ -10,10 +10,10 @@ Voz: **Luiza**, via OpenAI GPT-Live (`gpt-live-1.1`, voz `bossa`, WebRTC). Detal
 - Build: `cd frontend && npm run build`.
 
 ## Onde está o quê
-- `backend/voice/live.py` + `session_gate.py` (Luiza e autorização), `events_log.py` (log só de metadados).
+- `backend/voice/live.py` (Luiza: rota, autorização de sessão, log só de metadados).
 - `frontend/src/liveVoice.ts` + `LuizaLive.tsx` (cliente WebRTC), `Voice.tsx` (tela de Ligações).
 - Telefonia (`voice/stream.py`, `tools.py`, `public.py`): existe, mas está DESATIVADA. Não ativar.
-- Estado e histórico: `PROJECT_STATUS.md`, `PENDING.md`, `DECISIONS.md`, `CHANGELOG.md`, `ROADMAP.md`. Documentos antigos: `docs/historico/` (não ler, salvo pedido).
+- Estado e histórico: `PROJECT_STATUS.md`, `PENDING.md`, `DECISIONS.md`, `CHANGELOG.md` (o roadmap está no fim do `PENDING.md`). Documentos antigos: `docs/historico/` (não ler, salvo pedido).
 
 ## Regras do dono do projeto
 - Nunca expor chaves, `.env` ou `private/`. Sem chamadas, mensagens ou ações externas reais.

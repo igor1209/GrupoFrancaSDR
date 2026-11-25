@@ -15,3 +15,14 @@ export function Modal({title,description,children,close,busy=false}:{title:strin
  return <dialog ref={ref} onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(e.target===ref.current&&!busy)close()}}><div className="modal-head"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div><Button variant="icon" title="Fechar" disabled={busy} onClick={close}><X size={20}/></Button></div>{children}</dialog>
 }
 export function Loading(){return <div className="loading"><LoaderCircle className="spin"/><span>Carregando…</span></div>}
+export function Brand({className=""}:{className?:string}) {
+  return (
+    <img
+      className={`official-logo ${className}`}
+      src="/assets/grupo-franca.svg?v=5"
+      width="739"
+      height="226"
+      alt="Grupo França"
+    />
+  );
+}

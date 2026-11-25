@@ -36,17 +36,23 @@ O runner redireciona `diagnostics/voice_events.log` e `diagnostics/security.log`
 |---|---|
 | `backend/main.py` | App FastAPI, middleware (sessão, origem, token), montagem das rotas |
 | `backend/team.py`, `mfa.py`, `security.py` | Usuários, sessões, permissões, MFA TOTP, cabeçalhos/CSP, rate limit, log de segurança |
-| `backend/commercial.py`, `core.py`, `franca_ai.py`, `workspace.py` | Leads, funil, cadências, SDR por texto |
+| `backend/commercial.py`, `core.py`, `franca_ai.py` | Leads, funil, cadências, SDR por texto (`commercial.py` inclui `WorkspaceStore` e `CommercialService`) |
 | `backend/google_accounts.py`, `calendar_view.py`, `whatsapp.py` | Integrações Google Agenda e WhatsApp |
 | `backend/voice/` | Voz (ver abaixo) |
 | `frontend/src/` | Interface (`App.tsx` navegação; `Platform.tsx`, `Workplace.tsx`, `Voice.tsx`, `LuizaLive.tsx`…) |
 | `diagnostics/` | Logs locais e sonda de microfone (não versionar conteúdo sensível) |
-| `PROJECT_STATUS.md`, `PENDING.md`, `CHANGELOG.md`, `DECISIONS.md`, `ARCHITECTURE.md`, `ROADMAP.md` | Estado, pendências e decisões vivas — leia antes de mexer |
+| `PROJECT_STATUS.md`, `PENDING.md` (inclui o roadmap), `CHANGELOG.md`, `DECISIONS.md` | Estado, pendências e decisões vivas — leia antes de mexer |
+
+## Arquitetura
+- **Backend** `backend/`: `main.py` (FastAPI, middleware de sessão/origem/CSRF), `team.py` (usuários, sessões, permissões), `commercial.py` (leads, funil, cadências), `core.py`, `franca_ai.py`, `google_accounts.py` + `calendar_view.py`, `whatsapp.py` + `whatsapp_bridge/` (Node), `mfa.py`, `security.py`.
+- **Voz** `backend/voice/`: `config`, `policy`, `store` (SQLite `voice_*`), `migration`, `worker` (despachante com lease), `providers` (Twilio/OpenAI), `public` (entrada pública assinada), `stream` (Twilio Media Streams ↔ OpenAI Realtime), `tools`, `api`, `live` (Luiza).
+- **Luiza no navegador** (GPT-Live por WebRTC): `frontend/src/liveVoice.ts` ↔ `POST /api/voice-live/session|stop` (`backend/voice/live.py`) ↔ OpenAI `/v1/live/sessions`. O servidor guarda a chave e só troca SDP; o áudio não passa por ele. Interrupção é do modelo (full duplex). Sem ferramentas na fase 1; watchdog de 5 s/25 s no cliente.
+- **Persistência** SQLite em `GF_SDR_DATA_DIR`. **Logs**: `diagnostics/voice_events.log` (`GF_VOICE_EVENT_LOG`) e `diagnostics/security.log` (`GF_SECURITY_LOG`); os testes redirecionam ambos.
+- **Telefonia**: código completo, desativado por controle do banco (`voice_control.enabled=0`).
 
 ## Voz
 - **Luiza (GPT-Live, WebRTC)** — única opção de conversa pelo navegador. `backend/voice/live.py` + `frontend/src/liveVoice.ts` + `LuizaLive.tsx`.
-- `session_gate.py`: quem pode iniciar (cookie, permissão `voice`, MFA, roteiro aprovado, operação pausada), origens aceitas, erros sem segredos.
-- `events_log.py`: log de eventos só com metadados.
+- `live.py` reúne a rota, o controle de quem pode iniciar (cookie, permissão `voice`, MFA, roteiro aprovado, operação pausada), os erros sem segredos e o log de eventos só com metadados.
 - Telefonia (Twilio): `stream.py`, `public.py`, `worker.py`, `providers.py`, `store.py` — **desativada** (`voice_control.enabled=0`, `TELEPHONY_HOLD`).
 
 ### Como a Luiza conversa (sem expor credenciais)
@@ -58,7 +64,7 @@ A chave nunca chega ao navegador. Configuração (variáveis de ambiente do proc
 `GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`). Veja `docs/historico/GUIA_TESTE_VOZ_NAVEGADOR.md`.
 
 ## Manutenção
-- Antes de alterar: leia `ARCHITECTURE.md`, `DECISIONS.md` e `PENDING.md`; escreva o teste que falha primeiro.
+- Antes de alterar: leia a seção Arquitetura abaixo, `DECISIONS.md` e `PENDING.md`; escreva o teste que falha primeiro.
 - Não relaxe CSP, origem, token, MFA, prazo absoluto de sessão nem sessão única de voz sem registrar em `DECISIONS.md`.
 - Validação semântica de data/hora falada está **bloqueada** (ver `docs/historico/PROGRESSO_SDR.md`).
 - Arquivos grandes candidatos a divisão futura (não alterados por falta de necessidade comprovada): `Platform.tsx`, `commercial.py`, `Workplace.tsx`, `voice/store.py`, `Voice.tsx`.

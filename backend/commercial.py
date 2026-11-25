@@ -3,16 +3,16 @@ import csv
 import email
 import io
 import json
+import os
 import re
+import threading
 import uuid
 from datetime import datetime, timedelta
 from email.policy import default
 
 from . import franca_ai as ai
 from .connectors import Credentials, GoogleCalendar, Mail, RemoteError, email_address, mail_body
-from .core import PHASES, Store, TZ, contact_key, norm, now, stamp
-from .service import CommercialService
-from .workspace import WorkspaceStore
+from .core import DEFAULTS, PHASES, Provider, Store, TZ, apply_turn, contact_key, norm, now, stamp
 
 RUNTIME = Credentials()
 PHASES.update(goal='Objetivo comercial', timing='Prazo da melhoria')
@@ -37,6 +37,97 @@ def identity(value):
     if len(digits) in (10, 11):
         digits = '55' + digits
     return 'phone:' + digits if len(digits) >= 8 else ''
+
+
+class WorkspaceStore(Store):
+    """Additive tables keep the desktop database compatible."""
+    def __init__(self, path):
+        super().__init__(path)
+        self.db.executescript("""
+        CREATE TABLE IF NOT EXISTS lead_meta (
+            lead_id INTEGER PRIMARY KEY REFERENCES leads(id), tags TEXT NOT NULL DEFAULT '',
+            owner TEXT NOT NULL DEFAULT 'Igor França');
+        CREATE TABLE IF NOT EXISTS cadences (
+            id INTEGER PRIMARY KEY, name TEXT NOT NULL, steps TEXT NOT NULL, created TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS cadence_runs (
+            id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES leads(id),
+            cadence_id INTEGER NOT NULL REFERENCES cadences(id), step INTEGER NOT NULL DEFAULT 0,
+            due TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active');
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_run_active ON cadence_runs(lead_id) WHERE status='active';
+        """)
+
+    def workspace(self):
+        return {
+            'meta': {str(r['lead_id']): dict(r) for r in self.db.execute('SELECT * FROM lead_meta')},
+            'cadences': [dict(r) for r in self.db.execute('SELECT * FROM cadences ORDER BY id DESC')],
+            'runs': [dict(r) for r in self.db.execute('SELECT * FROM cadence_runs ORDER BY due')],
+            'history': [dict(r) for r in self.db.execute("SELECT m.*,l.name,l.company,l.contact FROM messages m JOIN leads l ON l.id=m.lead_id ORDER BY m.id DESC LIMIT 2000")],
+            'usage': [dict(r) for r in self.db.execute('SELECT * FROM usage ORDER BY id DESC LIMIT 1000')],
+        }
+
+    def workspace_action(self, data):
+        action = data.get('action')
+        if action == 'cadence_save':
+            name = str(data.get('name', '')).strip()
+            steps = data.get('steps', [])
+            if not name or len(name)>120 or not isinstance(steps,list) or not 1<=len(steps)<=20:
+                raise ValueError('Informe um nome e de 1 a 20 etapas.')
+            clean=[]
+            for step in steps:
+                if not isinstance(step, dict): raise ValueError('Etapa inválida.')
+                kind=step.get('kind')
+                hours=int(step.get('hours',0))
+                text=str(step.get('text','')).strip()
+                if kind not in ('task','wait','message') or not 0<=hours<=720 or len(text)>4000 or (kind!='wait' and not text):
+                    raise ValueError('Confira o tipo, texto e prazo das etapas.')
+                clean.append({'kind':kind,'hours':hours,'text':text})
+            with self.db:
+                self.db.execute('INSERT INTO cadences(name,steps,created) VALUES (?,?,?)',(name,json.dumps(clean,ensure_ascii=False),now().isoformat()))
+            return {'ok':True}
+        lid=int(data.get('id',0))
+        lead=self.lead(lid)
+        if not lead: raise ValueError('Selecione um contato válido.')
+        if action == 'profile':
+            from .core import contact_key
+            values={k:str(data.get(k,lead[k])).strip() for k in ('name','company','contact','origin','target')}
+            if not (values['name'] or values['company']) or any(len(v)>160 for v in values.values()) or values['origin'] not in ('Inbound','Outbound') or values['target'] not in ('B2B','B2C','Ambos'):
+                raise ValueError('Confira o cadastro do contato.')
+            tags=str(data.get('tags','')).strip()[:300]
+            owner=str(data.get('owner','Igor França')).strip()[:100]
+            values['contact_key']=contact_key(values['contact'])
+            self.update(lid,**values)
+            with self.db:
+                self.db.execute('INSERT OR REPLACE INTO lead_meta VALUES (?,?,?)',(lid,tags,owner))
+        elif action == 'block':
+            if lead['blocked']: raise ValueError('Este contato já está bloqueado.')
+            self.update(lid,blocked=1,paused=1,phase='stopped',followup='')
+            with self.db:
+                self.db.execute("UPDATE cadence_runs SET status='cancelled' WHERE lead_id=? AND status='active'",(lid,))
+            self.message(lid,'human','Contato incluído na lista de não contatar.','Operação interna')
+        elif action == 'cadence_assign':
+            if lead['blocked'] or lead['paused']: raise ValueError('Contato pausado ou bloqueado.')
+            cid=int(data.get('cadence',0))
+            row=self.db.execute('SELECT * FROM cadences WHERE id=?',(cid,)).fetchone()
+            if not row: raise ValueError('Cadência não encontrada.')
+            first=json.loads(row['steps'])[0]
+            due=(now()+timedelta(hours=first['hours'])).isoformat()
+            with self.db:
+                self.db.execute('INSERT INTO cadence_runs(lead_id,cadence_id,due) VALUES (?,?,?)',(lid,cid,due))
+        elif action in ('cadence_next','cadence_cancel'):
+            row=self.db.execute("SELECT r.*,c.steps FROM cadence_runs r JOIN cadences c ON c.id=r.cadence_id WHERE r.lead_id=? AND r.status='active'",(lid,)).fetchone()
+            if not row: raise ValueError('Sem cadência ativa.')
+            if action=='cadence_cancel':
+                with self.db: self.db.execute("UPDATE cadence_runs SET status='cancelled' WHERE id=?",(row['id'],))
+            else:
+                if lead['blocked'] or lead['paused']: raise ValueError('Retome o contato antes de concluir uma etapa.')
+                steps=json.loads(row['steps'])
+                if steps[row['step']]['kind']=='wait' and row['due']>now().isoformat(): raise ValueError('O prazo desta espera ainda não terminou.')
+                nxt=row['step']+1
+                with self.db:
+                    self.db.execute('UPDATE cadence_runs SET step=?,status=?,due=? WHERE id=?',(nxt,'done' if nxt>=len(steps) else 'active',(now()+timedelta(hours=steps[nxt]['hours'] if nxt<len(steps) else 0)).isoformat(),row['id']))
+                self.message(lid,'human',f"Etapa {nxt} da cadência concluída manualmente.",'Cadência local')
+        else: raise ValueError('Ação inválida.')
+        return {'ok':True}
 
 
 class GrowthStore(WorkspaceStore):
@@ -420,6 +511,106 @@ class GrowthStore(WorkspaceStore):
         return {'counts': counts, 'cohort': cohort, 'approached': len(first), 'daily': daily,
                 'sources': sorted({r['acquisition'] for r in self.db.execute("SELECT lead_id,acquisition FROM gf_events WHERE mode='real' OR (mode='manual' AND kind IN ('won','qualified'))") if lead_ids is None or r['lead_id'] in lead_ids}),
                 'failures': whatsapp_failures + sum(1 for r in self.db.execute("SELECT m.lead_id,COALESCE(NULLIF(p.source,''),l.origin) acquisition FROM gf_mail m JOIN leads l ON l.id=m.lead_id LEFT JOIN gf_profiles p ON p.lead_id=l.id WHERE m.direction='out' AND m.status IN ('failed','unknown') AND m.created>=? AND m.created<?",(lower,upper)) if (lead_ids is None or r['lead_id'] in lead_ids) and (not source or r['acquisition']==source))}
+
+
+class CommercialService:
+    def __init__(self):
+        self.key = ''
+        self.lock = threading.Lock()
+
+    def execute(self, store, data):
+        SESSION_KEY = self.key
+        cfg = store.config()
+        action = data.get('action')
+        if action in ('profile','block','cadence_save','cadence_assign','cadence_next','cadence_cancel'):
+            return (store.workspace_action(data))
+        if action == 'config':
+            for k in DEFAULTS:
+                if k in data:
+                    cfg[k] = str(data[k]).strip()
+            for k in ('daily_limit', 'start', 'end'):
+                cfg[k] = int(cfg[k])
+            if cfg['provider'] not in ('França IA', 'Regras (teste)', 'OpenAI', 'Ollama local') or not 0 <= cfg['start'] < cfg['end'] <= 24 or not 1 <= cfg['daily_limit'] <= 10000:
+                raise ValueError('Confira o motor, o limite e as horas de atendimento.')
+            if any(not cfg[k] or len(cfg[k]) > 10000 for k in ('outbound','inbound','question','invite','knowledge','openai_model')):
+                raise ValueError('Preencha os textos e o modelo, com até 10.000 caracteres por campo.')
+            store.save_config(cfg)
+            if data.get('key', '').strip():
+                self.key = data['key'].strip()
+            return ({'ok': True})
+        if action == 'create':
+            lid = store.create(*(str(data.get(k, '')).strip() for k in ('name','company','contact')), origin=data.get('origin', 'Outbound'), target=data.get('target', 'Ambos'))
+            return ({'id': lid})
+        lid = int(data.get('id', 0))
+        lead = store.lead(lid)
+        if not lead:
+            raise ValueError('Selecione um contato válido.')
+        if action == 'notes':
+            value = str(data.get('followup', ''))
+            if value:
+                from datetime import datetime
+                dt = datetime.fromisoformat(value)
+                if dt <= now() or lead['blocked']:
+                    raise ValueError('O retorno deve ser futuro e o contato deve estar disponível.')
+                value = dt.isoformat()
+            store.update(lid, notes=str(data.get('notes',''))[:20000], followup=value)
+        elif action == 'pause':
+            if lead['blocked']:
+                raise ValueError('Este contato pediu para não ser contatado.')
+            fields = {'paused': 0 if lead['paused'] else 1}
+            if lead['phase'] == 'paused' and lead['paused']:
+                fields['phase'] = 'invite' if lead['need'] else 'need'
+            store.update(lid, **fields)
+        elif action == 'cancel':
+            with store.db:
+                result = store.db.execute('UPDATE meetings SET active=0 WHERE id=? AND lead_id=? AND active=1', (int(data['meeting']),lid))
+            if not result.rowcount:
+                raise ValueError('Reserva não encontrada.')
+            store.update(lid, phase='stopped' if lead['blocked'] else 'invite', proposed='', offered='[]')
+            store.message(lid,'human','Reserva cancelada no painel local. Sem envio externo.','Operação interna')
+        elif action in ('send', 'retry'):
+            if lead['blocked']:
+                raise ValueError('Contato bloqueado após recusa.')
+            manual = bool(data.get('manual')) and action == 'send'
+            if lead['paused'] and not manual:
+                raise ValueError('A SDR está pausada. Retome ou escreva como Igor.')
+            messages = [m for m in store.messages(lid) if m['role'] != 'error']
+            if action == 'send':
+                text = str(data.get('text', '')).strip()
+                if not 0 < len(text) <= 4000:
+                    raise ValueError('Envie de 1 a 4.000 caracteres.')
+                if messages and messages[-1]['role'] == 'user' and not manual:
+                    raise ValueError('Há uma mensagem pendente. Clique em Tentar resposta pendente.')
+                store.message(lid, 'human' if manual else 'user', text, 'Manual' if manual else 'Teste web')
+            elif not messages or messages[-1]['role'] != 'user':
+                raise ValueError('Não há mensagem pendente de resposta.')
+            if manual:
+                store.update(lid, paused=1)
+            else:
+                messages = store.messages(lid)
+                text = next(m['text'] for m in reversed(messages) if m['role'] == 'user')
+                fast = Provider.rules(text, lead['phase'])
+                local = fast['intent'] in ('stop','human') or lead['phase'] in ('schedule','confirm','booked')
+                uid = None
+                try:
+                    if cfg['provider'] != 'Regras (teste)' and not local:
+                        uid = store.start_usage(cfg)
+                    result, tokens = (fast,0) if local else Provider.interpret(cfg,SESSION_KEY or os.getenv('OPENAI_API_KEY',''),lead,messages)
+                    answer = apply_turn(store,lid,text,result,cfg)
+                    store.message(lid,'assistant',answer,'Validação local' if local else cfg['provider'])
+                    if uid:
+                        with store.db:
+                            store.db.execute("UPDATE usage SET status='ok',tokens=? WHERE id=?",(tokens,uid))
+                except Exception as exc:
+                    error = str(exc) if isinstance(exc, ValueError) else 'Falha ao processar a resposta. Confira a configuração e tente novamente.'
+                    store.message(lid,'error',error)
+                    if uid:
+                        with store.db:
+                            store.db.execute("UPDATE usage SET status='erro' WHERE id=?",(uid,))
+                    raise ValueError(error) from None
+        else:
+            raise ValueError('Ação não reconhecida.')
+        return {'ok': True}
 
 
 class GrowthService(CommercialService):

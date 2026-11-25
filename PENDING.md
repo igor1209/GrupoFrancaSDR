@@ -2,8 +2,8 @@
 
 
 ## Enxugamento (24/11)
-- Pendente: mover `arquivo_local` (154 MB), `backup_local` (62 MB) e backups da pasta pai para fora do projeto, depois do reteste da Luiza.
-- Pendente (aguarda decisão): (decidido: scripts Python ficam na raiz); `ruff` em `requirements-dev.txt`; `chmod u+w` para limpar `__pycache__`.
+- Pendente: mover `backup_local` (216 MB, já com `arquivo_local`), `backup_atualizacoes` e os backups da pasta pai para fora do projeto, depois do reteste da Luiza. `backup_atualizacoes` precisa de `chmod u+w`.
+- Pendente (aguarda decisão): (proposta: unir os scripts Python da raiz em um único `ferramentas.py` com subcomandos; muda os comandos digitados); `ruff` em `requirements-dev.txt`; `chmod u+w` para limpar `__pycache__`.
 
 ## Corrigidos nesta etapa (aguardam reteste humano)
 - Limiar de interrupção contaminado pela fala do usuário (log: 0,3583). → NÃO VALIDADO por humano.
@@ -47,3 +47,10 @@
 6. **Telefonia real**: sem credenciais Twilio/OpenAI configuradas para chamada, número de origem, URL pública HTTPS/WSS, orçamento verificado. NÃO VALIDADO; não executar sem autorização.
 9. Servidor em 8780 pode estar anterior às alterações de segurança (`docs/historico/SECURITY_AUDIT.md`); reiniciar para aplicar esta etapa também.
 10. Ferramentas de análise estática (pip-audit, bandit, ruff, mypy, semgrep) não executadas.
+
+## Roadmap (antes em ROADMAP.md)
+1. Reiniciar o servidor e reteste humano da Luiza (enviar o trecho do log `live event`/`live session`).
+2. Análise estática (pip-audit, bandit, ruff, mypy, semgrep) e estabilizar o timeout do teste de agenda.
+3. Validação de data/hora falada: **bloqueada** por decisão de Igor.
+4. Teste telefônico controlado (um número, ação explícita, orçamento aprovado): só com autorização.
+5. Operação comercial: oferta, preços, critérios de qualificação.

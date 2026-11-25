@@ -1,6 +1,6 @@
 """Keep automated runs out of the operator's real diagnostics.
 
-backend.voice.events_log opens the event log at import time. Without this, each test
+backend.voice.live opens the event log at import time. Without this, each test
 run appended synthetic sessions to diagnostics/voice_events.log and buried the
 measurements from real voice sessions. The variable must be set before that import.
 """

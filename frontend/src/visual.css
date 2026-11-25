@@ -177,3 +177,75 @@ h1 { font-size:31px; font-weight:650; letter-spacing:-1.15px; }
 [data-theme="dark"] .metric-top>span,[data-theme="dark"] .metric>span { color:#9bafce; }
 [data-theme="dark"] .message>p { color:#bacbe3; }
 [data-theme="dark"] .page-heading p { color:#8b9fbe; }
+/* Tema padrão e rolagem independente da conversa. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111923;
+  --surface: #192331;
+  --surface-soft: #16202e;
+  --ink: #dde6f3;
+  --muted: #8192aa;
+  --border: #29364a;
+  --shadow: none;
+  background: var(--bg);
+  color: var(--ink);
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+.brand {
+  margin-bottom: 14px;
+}
+.message-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.message-area .messages {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+}
+.conversation-top,
+.conversation-notice,
+.composer {
+  flex-shrink: 0;
+}
+.btn.latest-messages {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  min-height: 34px;
+  font-size: 11px;
+  color: #d8e7ff;
+  background: #263f63;
+  border-color: #466a9b;
+  box-shadow: 0 5px 18px #0004;
+}
+.message p {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 761px) {
+}
+@media (min-width: 1500px) {
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+}
+@media (max-width: 760px) {
+  .btn.latest-messages {
+    font-size: 10px;
+  }
+}

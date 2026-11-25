@@ -1,10 +1,9 @@
 import {useCallback,useEffect,useState} from 'react';
 import {ChartNoAxesColumnIncreasing,ChartNoAxesCombined,LayoutGrid,Users,MessageSquare,CalendarDays,History,Bot,BarChart3,ChevronDown,Menu,LogOut,KeyRound,ShieldCheck,RefreshCw,AlertCircle,CheckCircle2} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
-import {Brand} from './Brand';
 import {Access} from './Access';
 import {api,connect} from './api';
-import {Avatar,Button,Loading,Modal} from './components';
+import {Avatar,Brand,Button,Loading,Modal} from './components';
 import {can,type State,type Lead,type Page,type Action,type Session} from './types';
 import {Overview,SalesPipeline,Management} from './Workplace';
 import {Contacts,ContactForm,Growth,Agenda} from './Platform';

@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from backend.voice import session_gate
+from backend.voice import live
 from backend.voice.config import OPENING, configuration_status
 from backend.voice.store import VoiceStore
 from backend.voice.worker import Worker
@@ -63,60 +63,60 @@ class VoiceAccessTests(unittest.TestCase):
 
     def test_snapshot_is_read_only_and_reuses_approved_version(self):
         before = hashlib.sha256(self.path.read_bytes()).hexdigest()
-        self.assertEqual(session_gate.snapshot(self.path, self.cookie)["content"], CONTENT)
+        self.assertEqual(live.snapshot(self.path, self.cookie)["content"], CONTENT)
         self.assertEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), before)
         with self.assertRaises(ValueError):
-            session_gate.snapshot(self.path, "invalid")
+            live.snapshot(self.path, "invalid")
 
     def test_idle_session_cannot_start_voice_but_active_stream_can_finish(self):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('UPDATE team_sessions SET idle_expires=0')
         with self.assertRaises(ValueError):
-            session_gate.snapshot(self.path, self.cookie)
-        self.assertEqual(session_gate.snapshot(self.path, self.cookie, enforce_idle=False)['content'], CONTENT)
+            live.snapshot(self.path, self.cookie)
+        self.assertEqual(live.snapshot(self.path, self.cookie, enforce_idle=False)['content'], CONTENT)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('DELETE FROM team_sessions')
         with self.assertRaises(ValueError):
-            session_gate.snapshot(self.path, self.cookie, enforce_idle=False)
+            live.snapshot(self.path, self.cookie, enforce_idle=False)
 
     def test_voice_requires_manager_mfa_when_server_key_is_enabled(self):
         import base64
         key=base64.urlsafe_b64encode(bytes(range(32))).decode()
         with patch.dict(os.environ,{'GF_SECURITY_MFA_KEY':key}):
             with self.assertRaises(ValueError):
-                session_gate.snapshot(self.path,self.cookie)
+                live.snapshot(self.path,self.cookie)
             with closing(sqlite3.connect(self.path)) as db, db:
                 db.execute('UPDATE team_sessions SET mfa_verified=1')
-            self.assertEqual(session_gate.snapshot(self.path,self.cookie)['content'],CONTENT)
+            self.assertEqual(live.snapshot(self.path,self.cookie)['content'],CONTENT)
 
     def test_enabled_operation_or_changed_permissions_rejected(self):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE voice_control SET enabled=1")
         with self.assertRaises(ValueError):
-            session_gate.snapshot(self.path, self.cookie)
+            live.snapshot(self.path, self.cookie)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE voice_control SET enabled=0")
             db.execute("UPDATE team_users SET role='seller',permissions='[]'")
         with self.assertRaises(ValueError):
-            session_gate.snapshot(self.path, self.cookie)
+            live.snapshot(self.path, self.cookie)
 
     def test_missing_approval_rejected(self):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE voice_control SET version_id=NULL")
         with self.assertRaises(ValueError):
-            session_gate.snapshot(self.path, self.cookie)
+            live.snapshot(self.path, self.cookie)
 
     def test_voice_diagnostics_redact_api_credentials(self):
-        with patch.object(session_gate, "environment", return_value={
+        with patch.object(live, "environment", return_value={
                 "GF_VOICE_OPENAI_API_KEY": "sk-proj-super-secret-value"}):
-            diagnostic = session_gate.safe_diagnostic(RuntimeError(
+            diagnostic = live.safe_diagnostic(RuntimeError(
                 "Authorization: Bearer sk-proj-super-secret-value was rejected"))
         self.assertNotIn("sk-proj-super-secret-value", diagnostic)
         self.assertNotIn("Bearer sk-proj-super-secret-value", diagnostic)
         self.assertIn("redigido", diagnostic)
 
     def test_invalid_api_key_has_actionable_message_without_echoing_secret(self):
-        diagnostic = session_gate.safe_diagnostic(RuntimeError(
+        diagnostic = live.safe_diagnostic(RuntimeError(
             "received 3000 invalid_request_error.invalid_api_key; example-secret"))
         self.assertIn("chave da API", diagnostic)
         self.assertIn("invalid_api_key", diagnostic)

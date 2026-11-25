@@ -6,8 +6,15 @@ developers.openai.com/api/docs/guides/voice-webrtc?api=live). Authorization reus
 browser-test gates: session cookie, voice permission, MFA, approved script, paused
 operation. No telephony, no CRM tools in this phase. Metadata-only logging.
 """
+from contextlib import closing
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
 import re
 import secrets
+import sqlite3
 import time
 
 import httpx
@@ -15,10 +22,73 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from .. import mfa
+from ..security import LOCAL_ORIGINS, PrivateRotatingFileHandler
 from .config import environment, prompt
-from .events_log import AUDIO_LOG
-from ..security import LOCAL_ORIGINS
-from .session_gate import safe_diagnostic, snapshot
+
+# --- Event log: metadata only, never speech or secrets (diagnostics/voice_events.log) ---
+AUDIO_LOG = logging.getLogger("grupo_franca.voice_events")
+
+
+def _configure():
+    # GF_VOICE_EVENT_LOG lets automated tests write elsewhere: otherwise every
+    # test run floods the operator's real diagnostics with synthetic sessions.
+    path = Path(os.getenv('GF_VOICE_EVENT_LOG') or
+                Path(__file__).resolve().parents[2] / 'diagnostics' / 'voice_events.log')
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    handler = PrivateRotatingFileHandler(path, maxBytes=2_000_000, backupCount=2, encoding='utf-8')
+    path.chmod(0o600)
+    handler.setFormatter(logging.Formatter('%(asctime)s %(message)s'))
+    AUDIO_LOG.addHandler(handler)
+    AUDIO_LOG.addHandler(logging.StreamHandler())
+    AUDIO_LOG.setLevel(logging.INFO)
+    AUDIO_LOG.propagate = False
+
+
+if not AUDIO_LOG.handlers:
+    _configure()
+
+
+# --- Session gate: read-only, never instantiates TeamStore or migrates the production DB ---
+def safe_diagnostic(error):
+    """Return a short local diagnostic with credential-like values removed."""
+    message = str(error or "Unknown error").replace("\r", " ").replace("\n", " ")
+    if "invalid_api_key" in message.lower():
+        return ("A OpenAI recusou a chave da API (invalid_api_key). "
+                "Configure uma chave da API OpenAI válida no servidor e reinicie o processo local.")
+    env = environment()
+    secret = env.get("GF_VOICE_OPENAI_API_KEY", "")
+    if secret:
+        message = message.replace(secret, "[redigido]")
+    message = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [redigido]", message)
+    message = re.sub(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b", "[chave redigida]", message)
+    message = " ".join(message.split())[:400]
+    return f"{type(error).__name__}: {message}"
+
+
+def snapshot(path, cookie, enforce_idle=True):
+    # Read-only connection: never instantiate TeamStore or migrate the production DB.
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True, timeout=.2)) as db:
+        db.row_factory = sqlite3.Row
+        user = db.execute("""SELECT u.*,s.mfa_verified FROM team_sessions s JOIN team_users u ON u.id=s.user_id
+            WHERE s.token=? AND s.expires>? AND (s.idle_expires>? OR ?=0) AND u.active=1""",
+            (hashlib.sha256(cookie.encode()).hexdigest(), time.time(), time.time(), int(enforce_idle))).fetchone()
+        if not user or user["must_change"] or (user["role"] != "manager" and
+                                               "voice" not in json.loads(user["permissions"])):
+            raise ValueError("Entre com uma conta autorizada para voz.")
+        if user["role"] == "manager" and mfa.enabled() and not user["mfa_verified"]:
+            raise ValueError("Conclua a autenticação adicional antes do teste de voz.")
+        control = db.execute("SELECT * FROM voice_control WHERE id=1").fetchone()
+        if not control or control["enabled"] or db.execute(
+                "SELECT 1 FROM voice_campaigns WHERE status='active'").fetchone() or db.execute(
+                "SELECT 1 FROM voice_calls WHERE active=1").fetchone():
+            raise ValueError("Mantenha a operação e todas as campanhas pausadas, sem ligações ativas.")
+        row = db.execute("SELECT * FROM voice_versions WHERE id=? AND approved_by IS NOT NULL",
+                         (control["version_id"],)).fetchone()
+        if not row or not row["approved_by"]:
+            raise ValueError("O gerente precisa aprovar o roteiro e a base antes do teste.")
+        return {"id": user["id"], "version_id": row["id"], "content": json.loads(row["payload"])}
+
 
 LIVE_URL = "https://api.openai.com/v1/live/sessions"
 DEFAULT_MODEL = "gpt-live-1.1"
