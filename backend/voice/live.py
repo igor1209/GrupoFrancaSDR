@@ -13,10 +13,12 @@ import time
 import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from .config import environment, prompt
 from .events_log import AUDIO_LOG
-from .session_gate import ORIGINS, safe_diagnostic, snapshot
+from ..security import LOCAL_ORIGINS
+from .session_gate import safe_diagnostic, snapshot
 
 LIVE_URL = "https://api.openai.com/v1/live/sessions"
 DEFAULT_MODEL = "gpt-live-1.1"
@@ -81,7 +83,7 @@ def exchange(payload, key, client=None):
 
 def install(app, path, token, http_factory=None):
     def authorize(request):
-        if request.headers.get("origin") not in ORIGINS:
+        if request.headers.get("origin") not in LOCAL_ORIGINS:
             raise PermissionError("Origem não autorizada.")
         return snapshot(path(), request.cookies.get("gf_session", ""))
 
@@ -108,8 +110,9 @@ def install(app, path, token, http_factory=None):
             cid = secrets.token_hex(6)
             _ACTIVE.update({"user": approved["id"], "at": now, "cid": cid})
             try:
-                answer = exchange(build_payload(model, voice, approved["content"], sdp), key,
-                                  http_factory() if http_factory else None)
+                # The HTTP call blocks up to 20 s: keep it off the event loop that serves everyone.
+                answer = await run_in_threadpool(exchange, build_payload(model, voice, approved["content"], sdp), key,
+                                                 http_factory() if http_factory else None)
             except Exception:
                 _ACTIVE.clear()
                 raise

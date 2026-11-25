@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from backend import main
+from backend import main, whatsapp
 from backend.team import TeamStore, DEFAULT_PERMISSIONS
 
 class TeamAPITests(unittest.TestCase):
@@ -264,5 +264,13 @@ class TeamAPITests(unittest.TestCase):
         r=self.bia.get('/api/calendar',params={'start':slot[:10]+'T00:00:00','end':slot[:10]+'T23:59:59'},headers=self.headers)
         self.assertEqual(r.json()['events'],[])
         self.assertEqual(self.ana.get('/api/calendar',params={'start':'x','end':'y'},headers=self.headers).status_code,400)
+
+class WhatsAppConnectorSetupTests(unittest.TestCase):
+    def test_missing_connector_explains_node_version_and_npm_ci(self):
+        with tempfile.TemporaryDirectory() as temp:
+            bridge=whatsapp.Bridge(temp,temp,Path(temp)/'sdr.sqlite3')
+            with patch('backend.whatsapp.shutil.which',return_value='/usr/bin/node'):
+                with self.assertRaisesRegex(ValueError,r'Node\.js 22\.12.*npm ci'):
+                    bridge.start()
 
 if __name__=='__main__': unittest.main()

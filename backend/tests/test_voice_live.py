@@ -129,3 +129,35 @@ class MainWiringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SlowProviderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_slow_openai_exchange_does_not_freeze_the_server(self):
+        """The blocking HTTP call must not run on the event loop that serves every other request."""
+        import asyncio
+        import time
+        live._ACTIVE.clear()
+        app = FastAPI()
+        live.install(app, lambda: "db", lambda: "tok")
+        gaps = []
+
+        async def ticker():
+            for _ in range(20):
+                start = time.perf_counter()
+                await asyncio.sleep(0.02)
+                gaps.append(time.perf_counter() - start)
+
+        def slow_exchange(*args, **kwargs):
+            time.sleep(0.5)
+            return ANSWER
+
+        with patch.object(live, "snapshot", return_value={"id": 7, "version_id": 1, "content": CONTENT}), \
+                patch.object(live, "environment", lambda: {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000"}), \
+                patch.object(live, "exchange", slow_exchange):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                task = asyncio.create_task(ticker())
+                await asyncio.sleep(0.05)
+                response = await client.post("/api/voice-live/session", json={"sdp": OFFER}, headers=ORIGIN)
+                await task
+        self.assertEqual(response.status_code, 200)
+        self.assertLess(max(gaps), 0.25, "the event loop was blocked while waiting for OpenAI")

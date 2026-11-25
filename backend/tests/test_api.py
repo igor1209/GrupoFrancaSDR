@@ -87,4 +87,16 @@ class MigrationAPITests(unittest.TestCase):
         finally:
             main.service.lock.release()
 
+class BackupRetentionTests(unittest.TestCase):
+    def test_only_the_newest_backups_are_kept(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp)
+            for n in range(15):(folder/f'antes_react_{n:02d}.sqlite3').write_bytes(b'x')
+            (folder/'manual_do_usuario.sqlite3').write_bytes(b'x')
+            main.prune_backups(folder,keep=10)
+            names=sorted(f.name for f in folder.iterdir())
+            self.assertEqual(names[0],'antes_react_05.sqlite3')
+            self.assertEqual(len([n for n in names if n.startswith('antes_react_')]),10)
+            self.assertIn('manual_do_usuario.sqlite3',names)
+
 if __name__=='__main__': unittest.main()

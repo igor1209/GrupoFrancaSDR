@@ -14,9 +14,6 @@ import time
 from .. import mfa
 from .config import environment
 
-ORIGINS = {"http://127.0.0.1:8780", "http://localhost:8780",
-           "http://127.0.0.1:5173", "http://localhost:5173"}
-
 
 def safe_diagnostic(error):
     """Return a short local diagnostic with credential-like values removed."""

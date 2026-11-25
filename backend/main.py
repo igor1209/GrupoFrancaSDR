@@ -21,7 +21,7 @@ from .commercial import RUNTIME
 from . import whatsapp, google_accounts, calendar_view
 from .voice.api import install as install_voice_api
 from .voice.live import install as install_live_voice
-from .security import (MAX_JSON_BYTES, apply_headers, client_key, event as security_event,
+from .security import (LOCAL_ORIGINS, MAX_JSON_BYTES, apply_headers, client_key, event as security_event,
                        limited, new_request_id, origin_allowed, session_key)
 from . import mfa
 
@@ -34,6 +34,11 @@ service = CommercialService()
 wa_bridge = whatsapp.Bridge(ROOT, BASE, DB)
 wa_lock = threading.Lock()
 
+def prune_backups(folder, keep=10):
+    """Startup backups only; the names sort by timestamp, so the oldest come first."""
+    for old in sorted(folder.glob('antes_react_*.sqlite3'))[:-keep]:
+        old.unlink()
+
 @asynccontextmanager
 async def lifespan(app):
     BASE.mkdir(parents=True, exist_ok=True)
@@ -44,6 +49,7 @@ async def lifespan(app):
         with sqlite3.connect(DB) as source, sqlite3.connect(backup) as target:
             source.backup(target)
         backup.chmod(0o600)
+        prune_backups(backup.parent)
     with_store = WorkspaceStore(DB)
     with with_store.db:
         with_store.db.execute("UPDATE gf_mail SET status='unknown',error='O processo foi interrompido durante o envio. Confira a caixa de e-mail antes de reconciliar.' WHERE status='sending'")
@@ -78,15 +84,14 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost
 async def local_session(request: Request, call_next):
     if request.url.path.startswith('/api'):
         origin = request.headers.get('origin')
-        allowed = {'http://127.0.0.1:8780','http://localhost:8780','http://127.0.0.1:5173','http://localhost:5173'}
-        if origin and origin not in allowed:
+        if origin and origin not in LOCAL_ORIGINS:
             return JSONResponse({'error':'Origem não permitida.'},403)
         if request.url.path != '/api/session' and request.headers.get('x-sdr-token') != TOKEN:
             return JSONResponse({'error':'Sessão expirada. Atualize a página.'},403)
         if request.method == 'POST':
             try: size = int(request.headers.get('content-length','0'))
             except ValueError: size = 0
-            if not 0 < size <= 1200000:
+            if not 0 < size <= MAX_JSON_BYTES:
                 return JSONResponse({'error':'Solicitação muito grande ou inválida.'},413)
         if request.url.path != '/api/session' and not request.url.path.startswith('/api/auth/'):
             store = WorkspaceStore(DB)
@@ -102,10 +107,6 @@ async def local_session(request: Request, call_next):
     response = await call_next(request)
     if request.url.path == '/oauth/google/callback':
         request.scope['query_string'] = b''
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['Referrer-Policy'] = 'no-referrer'
-    if request.url.path.startswith('/api') or request.url.path=='/oauth/google/callback': response.headers['Cache-Control'] = 'no-store'
     return response
 
 
