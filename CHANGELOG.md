@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-11-25 (14ª etapa) — Primeira sessão real com ferramentas
+- Log real da OpenAI: o canal paralelo (`/attach`) conectou e recebeu `session.delegation.created` e `response.event`; nenhuma ferramenta rodou (conversa de 27 s terminou logo após a delegação). O `session.id` na resposta existe (tools=True).
+- Correção: com ferramentas no servidor o navegador respondia a delegação com "nenhuma consulta disponível" (`answered_delegations=1`), contradizendo o servidor. A resposta da sessão agora traz `tools`, e o navegador só responde delegações quando o servidor não roda ferramentas.
+- Log: cada tipo de evento do canal paralelo é registrado uma vez por sessão, com o tipo interno dos envelopes (`response.event>response.output_item.done`); antes eram centenas de linhas de áudio.
+- Testes: backend 256 OK, frontend 55 OK, tsc e build OK.
+
 ## 2026-11-25 (13ª etapa) — Correção: GF_LIVE_* não chegavam à rota da Luiza
 - `environment()` só repassa `GF_VOICE_*`, então `GF_LIVE_TOOLS`, `GF_LIVE_DELEGATE_MODEL`, `GF_LIVE_MODEL` e `GF_LIVE_VOICE` eram ignorados (a sessão de 23:52 mostrou `tools=False` com a chave ligada). A rota agora lê `{**os.environ, **environment()}`. Teste novo usa o ambiente real (os anteriores o substituíam por um dicionário).
 - A conversa de 76 s foi gravada em `gf_voice_sessions` com o contato escolhido (confirmado no banco).

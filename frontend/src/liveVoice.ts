@@ -32,6 +32,7 @@ export class LiveVoiceSession {
   private events:[number,string][]=[];
   private answered=0;
   private slowFlagged=false;
+  private serverTools=false;
 
   constructor(private notify:(n:LiveNotice)=>void,private onClosed:()=>void,private leadId?:number){}
 
@@ -58,10 +59,11 @@ export class LiveVoiceSession {
       await pc.setLocalDescription(await pc.createOffer());
       await this.iceComplete(pc);
       this.say('Conectando à Luiza');
-      const answer=await api<{sdp:string;max_seconds:number;cid?:string}>('/api/voice-live/session',{sdp:pc.localDescription?.sdp,...(this.leadId?{lead_id:this.leadId}:{})});
+      const answer=await api<{sdp:string;max_seconds:number;cid?:string;tools?:boolean}>('/api/voice-live/session',{sdp:pc.localDescription?.sdp,...(this.leadId?{lead_id:this.leadId}:{})});
       if(this.closed)return;
       this.maxSeconds=answer.max_seconds||900;
       this.cid=answer.cid||'';
+      this.serverTools=Boolean(answer.tools);
       await pc.setRemoteDescription({type:'answer',sdp:answer.sdp});
       this.started=Date.now();
       this.mark('connected');
@@ -142,10 +144,10 @@ export class LiveVoiceSession {
     }else if(event.type==='session.output_transcript.delta'){
       this.heard='';this.lastInputAt=null;this.slowFlagged=false;
     }else if(event.type==='session.delegation.created'){
-      // The model asked the client to run something. Phase 1 has no backend tools, so
-      // answer truthfully and at once instead of leaving it waiting (documented client delegation).
+      // Without server tools nobody can run what the model asks, so answer truthfully and at once
+      // instead of leaving it waiting (documented client delegation). With server tools the server answers.
       const id=event.delegation?.id;
-      if(id&&this.channel?.readyState!=='closed'){
+      if(!this.serverTools&&id&&this.channel?.readyState!=='closed'){
         this.channel?.send(JSON.stringify({type:'session.thinking.append',delegation_id:id,content:DELEGATION_NOTE}));
         this.answered++;this.mark('delegation_answered');
       }

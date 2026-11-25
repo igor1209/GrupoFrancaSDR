@@ -417,3 +417,31 @@ class RealEnvironmentTests(unittest.TestCase):
         self.assertEqual(session["audio"]["output"]["voice"], "marin")
         self.assertEqual(session["delegation"]["responses"]["model"], "gpt-x-1")
         self.assertEqual(len(sidebands), 1)
+
+
+class ToolsFlagAndLogTests(unittest.TestCase):
+    def test_session_answer_tells_the_browser_whether_the_server_runs_the_tools(self):
+        live._ACTIVE.clear()
+        app, sidebands = FastAPI(), []
+        live.install(app, lambda: DBPATH, lambda: "tok", mock_client())
+        client = TestClient(app)
+        with patch.object(live, "snapshot", return_value={"id": 7, "role": "manager", "version_id": 1, "content": CONTENT}), \
+                patch.object(live, "environment", lambda: {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000", "GF_LIVE_TOOLS": "1"}), \
+                patch.object(live, "check_lead", lambda *a: None), \
+                patch.object(live, "start_sideband", lambda *a: sidebands.append(a)):
+            plain = client.post("/api/voice-live/session", json={"sdp": OFFER}, headers=ORIGIN).json()
+            live._ACTIVE.clear()
+            tooled = client.post("/api/voice-live/session", json={"sdp": OFFER, "lead_id": 3}, headers=ORIGIN).json()
+        self.assertIs(plain["tools"], False)
+        self.assertIs(tooled["tools"], True)
+
+
+class SidebandLogTests(unittest.IsolatedAsyncioTestCase):
+    async def test_each_event_type_is_logged_once_and_the_inner_type_of_envelopes_is_kept(self):
+        envelope = {"type": "response.event", "event_id": "e1", "event": {"type": "response.output_item.added", "item": {"type": "function_call"}}}
+        events = [{"type": "session.output_audio.delta", "event_id": f"a{n}"} for n in range(50)] + [envelope]
+        with self.assertLogs(live.AUDIO_LOG, "INFO") as logs:
+            await live.sideband("sess_1", "k", lambda n, a: {}, lambda *a, **k: FakeSocket(events))
+        lines = [line for line in logs.output if "sideband type=" in line]
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(any("response.event>response.output_item.added" in line for line in lines))

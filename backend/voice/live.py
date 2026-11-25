@@ -266,13 +266,24 @@ def tool_replies(event, run):
             {"type": "response.create"}]
 
 
+def _kind(event):
+    """Event type for the log, with the inner type of envelopes; types only, never content."""
+    shape = r"[a-z_]+(?:\.[a-z_]+){0,4}"
+    kind = event.get("type")
+    if not isinstance(kind, str) or not re.fullmatch(shape, kind):
+        return None
+    inner = event.get("event")
+    inner = inner.get("type") if isinstance(inner, dict) else None
+    return f"{kind}>{inner}" if isinstance(inner, str) and re.fullmatch(shape, inner) else kind
+
+
 async def sideband(session_id, key, run, connect=None, seconds=MAX_SESSION_SECONDS):
     """Server-side channel of the session (documented 'attach'): runs tools, never the browser."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", str(session_id)):
         raise ValueError("Identificador de sessão inválido.")
     if connect is None:
         from websockets.asyncio.client import connect
-    seen = set()  # the provider replays the last 3 s on attach
+    seen, kinds = set(), set()  # the provider replays the last 3 s on attach; log each kind of event once
     async with connect(f"wss://api.openai.com/v1/live/sessions/{session_id}/attach",
                        additional_headers={"Authorization": "Bearer " + key}) as socket:
         async with asyncio.timeout(seconds):
@@ -287,8 +298,10 @@ async def sideband(session_id, key, run, connect=None, seconds=MAX_SESSION_SECON
                     if event["event_id"] in seen:
                         continue
                     seen.add(event["event_id"])
-                if isinstance(event.get("type"), str) and re.fullmatch(r"[a-z_]+(?:\.[a-z_]+){0,4}", event["type"]):
-                    AUDIO_LOG.info("live sideband type=%s", event["type"])
+                kind = _kind(event)
+                if kind and kind not in kinds:
+                    kinds.add(kind)
+                    AUDIO_LOG.info("live sideband type=%s", kind)
                 for reply in await run_in_threadpool(tool_replies, event, run):
                     await socket.send(json.dumps(reply))
 
@@ -347,11 +360,12 @@ def install(app, path, token, http_factory=None):
                 _ACTIVE.clear()
                 raise
             AUDIO_LOG.info("live session started cid=%s model=%s voice=%s tools=%s", cid, model, voice, bool(delegate))
-            if delegate and session_id:
+            tools = bool(delegate and session_id)
+            if tools:
                 start_sideband(session_id, key, tool_runner(path(), approved, lead_id))
             elif delegate:
                 AUDIO_LOG.warning("live sideband skipped cid=%s: provider returned no session id", cid)
-            return {"sdp": answer, "max_seconds": MAX_SESSION_SECONDS, "cid": cid}
+            return {"sdp": answer, "max_seconds": MAX_SESSION_SECONDS, "cid": cid, "tools": tools}
         except (PermissionError, AccessError) as error:
             return fail(error, 403)
         except (ValueError, httpx.HTTPError) as error:

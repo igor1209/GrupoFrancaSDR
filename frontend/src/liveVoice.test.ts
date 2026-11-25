@@ -116,3 +116,16 @@ it('sends the selected contact with the offer, and nothing extra without one',as
   await new LiveVoiceSession(()=>{},()=>{}).start();
   expect(api).toHaveBeenCalledWith('/api/voice-live/session',{sdp:'v=0 offer'});
 });
+
+it('leaves delegations to the server when the server runs the tools',async()=>{
+  const e=env();
+  (api as unknown as ReturnType<typeof vi.fn>).mockImplementation(async(path:string)=>
+    path==='/api/voice-live/session'?{sdp:'v=0 answer',max_seconds:900,cid:'abcdef012345',tools:true}:{ok:true});
+  const s=new LiveVoiceSession(()=>{},()=>{},3);
+  await s.start();
+  const send=vi.fn();
+  (e.channels[0] as unknown as {send:unknown}).send=send;
+  e.channels[0].onmessage?.({data:JSON.stringify({type:'session.delegation.created',delegation:{id:'d1'}})});
+  expect(send).not.toHaveBeenCalled();
+  await s.stop();
+});
