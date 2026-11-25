@@ -1,4 +1,5 @@
 """Luiza / GPT-Live WebRTC session exchange (no network, no real key)."""
+import asyncio
 import json
 import unittest
 from unittest.mock import patch
@@ -179,6 +180,7 @@ class SlowProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(max(gaps), 0.25, "the event loop was blocked while waiting for OpenAI")
 
 
+COMPLETED = {"type": "response.event", "event_id": "done_1", "event": {"type": "response.completed"}}
 FUNCTION_CALL = {"type": "response.event", "event_id": "evt_1", "delegation_id": "d1", "event": {
     "type": "response.output_item.done",
     "item": {"type": "function_call", "call_id": "call_1", "name": "record_info",
@@ -214,7 +216,7 @@ class ToolExecutionTests(unittest.TestCase):
         self.assertEqual(calls[0][1]["field"], "difficulty")
         self.assertEqual(replies[0]["item"]["type"], "function_call_output")
         self.assertEqual(replies[0]["item"]["call_id"], "call_1")
-        self.assertEqual(replies[1]["type"], "response.create")
+        self.assertEqual(len(replies), 1)  # response.create is sent once, after every pending call is answered
         self.assertEqual(live.tool_replies({"type": "session.usage.updated"}, lambda *a: {}), [])
 
     def test_unknown_tool_and_bad_arguments_never_reach_the_database(self):
@@ -259,8 +261,8 @@ class ToolExecutionTests(unittest.TestCase):
 
 
 class FakeSocket:
-    def __init__(self, events):
-        self.events, self.sent = [json.dumps(e) for e in events], []
+    def __init__(self, events, tail=0):
+        self.events, self.sent, self.tail = [json.dumps(e) for e in events], [], tail
 
     async def __aenter__(self):
         return self
@@ -272,6 +274,8 @@ class FakeSocket:
         async def generator():
             for item in self.events:
                 yield item
+            if self.tail:
+                await asyncio.sleep(self.tail)
         return generator()
 
     async def send(self, data):
@@ -280,7 +284,7 @@ class FakeSocket:
 
 class SidebandTests(unittest.IsolatedAsyncioTestCase):
     async def test_replays_are_deduplicated_and_results_go_back_on_the_same_socket(self):
-        socket, seen = FakeSocket([FUNCTION_CALL, FUNCTION_CALL, {"type": "session.usage.updated"}]), []
+        socket, seen = FakeSocket([FUNCTION_CALL, FUNCTION_CALL, {"type": "session.usage.updated"}, COMPLETED]), []
 
         def connect(url, **kwargs):
             seen.append((url, kwargs))
@@ -445,3 +449,32 @@ class SidebandLogTests(unittest.IsolatedAsyncioTestCase):
         lines = [line for line in logs.output if "sideband type=" in line]
         self.assertEqual(len(lines), 2)
         self.assertTrue(any("response.event>response.output_item.added" in line for line in lines))
+
+
+class ParallelToolCallTests(unittest.IsolatedAsyncioTestCase):
+    @staticmethod
+    def call(call_id, event_id, field):
+        return {"type": "response.event", "event_id": event_id, "event": {"type": "response.output_item.done", "item": {
+            "type": "function_call", "call_id": call_id, "name": "record_info",
+            "arguments": json.dumps({"field": field, "value": "valor"})}}}
+
+    async def test_parallel_calls_get_all_outputs_and_a_single_response_create(self):
+        socket = FakeSocket([self.call("c1", "e1", "company"), self.call("c2", "e2", "interest"), COMPLETED])
+        await live.sideband("sess_1", "k", lambda n, a: {"ok": True}, lambda *a, **k: socket)
+        self.assertEqual([m["type"] for m in socket.sent], ["response.item.create", "response.item.create", "response.create"])
+        self.assertEqual([m["item"]["call_id"] for m in socket.sent[:2]], ["c1", "c2"])
+
+    async def test_outputs_are_still_sent_when_no_completion_event_arrives(self):
+        socket = FakeSocket([self.call("c1", "e1", "company")], tail=0.4)
+        await live.sideband("sess_1", "k", lambda n, a: {"ok": True}, lambda *a, **k: socket, settle=0.05)
+        self.assertEqual([m["type"] for m in socket.sent], ["response.item.create", "response.create"])
+
+    async def test_provider_errors_are_logged_with_type_and_code_but_not_the_key(self):
+        error = {"type": "error", "event_id": "x1", "error": {"type": "invalid_request_error", "code": "tool_outputs_required",
+                                                             "message": "Bearer sk-abcdefghijklmnop12345 missing outputs"}}
+        with self.assertLogs(live.AUDIO_LOG, "WARNING") as logs:
+            await live.sideband("sess_1", "k", lambda n, a: {}, lambda *a, **k: FakeSocket([error]))
+        line = "\n".join(logs.output)
+        self.assertIn("tool_outputs_required", line)
+        self.assertIn("invalid_request_error", line)
+        self.assertNotIn("sk-abcdefghijklmnop12345", line)

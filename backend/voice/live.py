@@ -67,14 +67,17 @@ def safe_diagnostic(error):
     if "invalid_api_key" in message.lower():
         return ("A OpenAI recusou a chave da API (invalid_api_key). "
                 "Configure uma chave da API OpenAI válida no servidor e reinicie o processo local.")
-    env = environment()
-    secret = env.get("GF_VOICE_OPENAI_API_KEY", "")
+    return f"{type(error).__name__}: {redact(message)}"
+
+
+def redact(message):
+    """Credential-like values removed, whitespace collapsed, short enough for a log line."""
+    secret = environment().get("GF_VOICE_OPENAI_API_KEY", "")
     if secret:
         message = message.replace(secret, "[redigido]")
     message = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [redigido]", message)
     message = re.sub(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b", "[chave redigida]", message)
-    message = " ".join(message.split())[:400]
-    return f"{type(error).__name__}: {message}"
+    return " ".join(message.split())[:400]
 
 
 def snapshot(path, cookie, enforce_idle=True):
@@ -251,7 +254,8 @@ def tool_runner(path, user, lead_id):
 
 
 def tool_replies(event, run):
-    """The events to send back for one sideband event: none unless it is a finished function call."""
+    """The output to send back for one sideband event: none unless it is a finished function call.
+    The single response.create that resumes the model is sent once every pending call is answered."""
     inner = event.get("event") if event.get("type") == "response.event" else None
     item = inner.get("item") if isinstance(inner, dict) and inner.get("type") == "response.output_item.done" else None
     if not isinstance(item, dict) or item.get("type") != "function_call" or not isinstance(item.get("call_id"), str):
@@ -262,48 +266,88 @@ def tool_replies(event, run):
         arguments = None
     output = run(item.get("name"), arguments)
     return [{"type": "response.item.create", "event_id": "result_" + item["call_id"][:60],
-             "item": {"type": "function_call_output", "call_id": item["call_id"], "output": json.dumps(output)}},
-            {"type": "response.create"}]
+             "item": {"type": "function_call_output", "call_id": item["call_id"], "output": json.dumps(output)}}]
+
+
+SHAPE = r"[a-z_]+(?:\.[a-z_]+){0,4}"
+
+
+def _inner(event):
+    inner = event.get("event") if isinstance(event.get("event"), dict) else {}
+    return inner.get("type") if isinstance(inner.get("type"), str) else None
 
 
 def _kind(event):
     """Event type for the log, with the inner type of envelopes; types only, never content."""
-    shape = r"[a-z_]+(?:\.[a-z_]+){0,4}"
-    kind = event.get("type")
-    if not isinstance(kind, str) or not re.fullmatch(shape, kind):
+    kind, inner = event.get("type"), _inner(event)
+    if not isinstance(kind, str) or not re.fullmatch(SHAPE, kind):
         return None
-    inner = event.get("event")
-    inner = inner.get("type") if isinstance(inner, dict) else None
-    return f"{kind}>{inner}" if isinstance(inner, str) and re.fullmatch(shape, inner) else kind
+    return f"{kind}>{inner}" if inner and re.fullmatch(SHAPE, inner) else kind
 
 
-async def sideband(session_id, key, run, connect=None, seconds=MAX_SESSION_SECONDS):
-    """Server-side channel of the session (documented 'attach'): runs tools, never the browser."""
+def _error_summary(event):
+    """Type, code and redacted message of a provider error event (outer or inside an envelope)."""
+    error = event.get("error") if event.get("type") == "error" else (event.get("event") or {}).get("error")
+    if not isinstance(error, dict):
+        return None
+    field = lambda name: str(error.get(name))[:60] if re.fullmatch(r"[\w.-]{1,60}", str(error.get(name))) else "-"
+    return f"type={field('type')} code={field('code')} message={redact(str(error.get('message', '')))}"
+
+
+async def sideband(session_id, key, run, connect=None, seconds=MAX_SESSION_SECONDS, settle=3.0):
+    """Server-side channel of the session (documented 'attach'): runs tools, never the browser.
+
+    Outputs of parallel calls are collected and sent together, followed by ONE response.create:
+    sending it after the first call leaves the others unanswered and the provider rejects it."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", str(session_id)):
         raise ValueError("Identificador de sessão inválido.")
     if connect is None:
         from websockets.asyncio.client import connect
-    seen, kinds = set(), set()  # the provider replays the last 3 s on attach; log each kind of event once
+    seen, kinds, pending, tasks = set(), set(), [], []  # the provider replays 3 s on attach; log each kind once
+    timer = None
     async with connect(f"wss://api.openai.com/v1/live/sessions/{session_id}/attach",
                        additional_headers={"Authorization": "Bearer " + key}) as socket:
-        async with asyncio.timeout(seconds):
-            async for raw in socket:
-                try:
-                    event = json.loads(raw)
-                except ValueError:
-                    continue
-                if not isinstance(event, dict):
-                    continue
-                if isinstance(event.get("event_id"), str):
-                    if event["event_id"] in seen:
+        async def flush():
+            nonlocal timer
+            if timer:
+                timer.cancel()
+                timer = None
+            batch = pending[:]
+            pending.clear()
+            for message in batch:
+                await socket.send(json.dumps(message))
+            if batch:
+                await socket.send(json.dumps({"type": "response.create"}))
+        try:
+            async with asyncio.timeout(seconds):
+                async for raw in socket:
+                    try:
+                        event = json.loads(raw)
+                    except ValueError:
                         continue
-                    seen.add(event["event_id"])
-                kind = _kind(event)
-                if kind and kind not in kinds:
-                    kinds.add(kind)
-                    AUDIO_LOG.info("live sideband type=%s", kind)
-                for reply in await run_in_threadpool(tool_replies, event, run):
-                    await socket.send(json.dumps(reply))
+                    if not isinstance(event, dict):
+                        continue
+                    if isinstance(event.get("event_id"), str):
+                        if event["event_id"] in seen:
+                            continue
+                        seen.add(event["event_id"])
+                    kind = _kind(event)
+                    if kind and kind not in kinds:
+                        kinds.add(kind)
+                        AUDIO_LOG.info("live sideband type=%s", kind)
+                    summary = _error_summary(event)
+                    if summary:
+                        AUDIO_LOG.warning("live sideband error %s", summary)
+                    for reply in await run_in_threadpool(tool_replies, event, run):
+                        pending.append(reply)
+                        if timer is None:  # fallback if the provider never signals the end of the response
+                            timer = asyncio.get_running_loop().call_later(settle, lambda: tasks.append(asyncio.ensure_future(flush())))
+                    if pending and _inner(event) in ("response.completed", "response.done"):
+                        await flush()
+        finally:
+            if timer:
+                timer.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
 
 def start_sideband(session_id, key, run):

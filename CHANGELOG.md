@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-11-25 (15ª etapa) — Ferramentas rodaram; conversa caía por erro após a 2ª chamada paralela
+- Log real: `record_info` (company, interest) executou no servidor, e 200 ms depois a OpenAI mandou `error` e o navegador encerrou. Causa provável (teste reproduz): o servidor enviava `response.create` após CADA chamada; com duas chamadas paralelas a primeira retomada deixava a segunda sem resposta.
+- Correção: as respostas das chamadas pendentes são juntadas e enviadas com UM `response.create`, ao chegar `response.completed`/`response.done` ou, se o provedor não sinalizar, após 3 s.
+- O erro do provedor agora é registrado (tipo, código e mensagem sem chave): `live sideband error type=... code=...`. Hipótese ainda NÃO confirmada com sessão real.
+- Testes: backend 259 OK.
+
 ## 2026-11-25 (14ª etapa) — Primeira sessão real com ferramentas
 - Log real da OpenAI: o canal paralelo (`/attach`) conectou e recebeu `session.delegation.created` e `response.event`; nenhuma ferramenta rodou (conversa de 27 s terminou logo após a delegação). O `session.id` na resposta existe (tools=True).
 - Correção: com ferramentas no servidor o navegador respondia a delegação com "nenhuma consulta disponível" (`answered_delegations=1`), contradizendo o servidor. A resposta da sessão agora traz `tools`, e o navegador só responde delegações quando o servidor não roda ferramentas.
