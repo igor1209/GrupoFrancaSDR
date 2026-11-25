@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .core import DEFAULTS, PHASES, now
+from .core import PHASES, now
 from .commercial import GrowthService as CommercialService
 from .team import TeamStore as WorkspaceStore, AccessError, authorize, scoped_state, password_hash, verify_password
 from .commercial import RUNTIME

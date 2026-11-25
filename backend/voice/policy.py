@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import re
 
 import phonenumbers
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 UTC = timezone.utc
 ZONE = ZoneInfo("America/Sao_Paulo")

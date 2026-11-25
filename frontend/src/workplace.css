@@ -145,23 +145,6 @@ main {
   font-size: 12px;
   color: #cfcfd4;
 }
-.global-search {
-  background: #121212;
-  border-color: #292929;
-}
-.global-search input {
-  width: 185px;
-}
-.global-search > svg:last-of-type {
-  display: none;
-}
-.topbar-actions {
-  gap: 12px;
-}
-.topbar-divider,
-.topbar-actions > .avatar {
-  display: none;
-}
 main {
   padding: 26px 30px;
   animation: none !important;
@@ -182,11 +165,7 @@ h3 {
 .page-heading p {
   display: none;
 }
-.page-heading .eyebrow {
-  display: none;
-}
 .card,
-.gf-note,
 .info-banner {
   background: #0c0c0c;
   border: 1px solid #28282c;
@@ -309,9 +288,6 @@ table tbody tr:hover {
 .data-note {
   font-size: 10px;
   margin-top: 10px;
-}
-.toolbar > .filter-pill {
-  background: #19191c;
 }
 .work-pad {
   padding: 20px;
@@ -806,19 +782,6 @@ dialog .work-permissions label {
   color: #100a1c;
 }
 @media (min-width: 761px) {
-  .chat-mode .main-shell {
-    margin-left: 218px;
-    width: calc(100% - 218px);
-  }
-  .chat-mode .page-chat {
-    padding: 20px 24px;
-  }
-  .page-chat > .page-heading {
-    margin-bottom: 16px;
-  }
-  .chat-mode .inbox-grid {
-    grid-template-columns: 190px minmax(0, 1fr) 235px;
-  }
 }
 @media (max-width: 1100px) {
   .work-home-grid {
@@ -826,9 +789,6 @@ dialog .work-permissions label {
   }
   .work-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .global-search input {
-    width: 135px;
   }
 }
 @media (max-width: 760px) {
@@ -860,9 +820,6 @@ dialog .work-permissions label {
   }
   .work-stats article > b {
     font-size: 24px;
-  }
-  .global-search {
-    display: none;
   }
   .sales-board {
     grid-template-columns: repeat(7, 245px);

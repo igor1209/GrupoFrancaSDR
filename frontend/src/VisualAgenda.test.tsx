@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import {it,expect,vi,afterEach,beforeAll} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {VisualAgenda,calendarRange,positioned,type CalendarEvent} from './VisualAgenda';

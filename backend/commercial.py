@@ -4,14 +4,13 @@ import email
 import io
 import json
 import re
-import sqlite3
 import uuid
 from datetime import datetime, timedelta
 from email.policy import default
 
 from . import franca_ai as ai
 from .connectors import Credentials, GoogleCalendar, Mail, RemoteError, email_address, mail_body
-from .core import PHASES, Store, TZ, contact_key, fmt, norm, now, stamp
+from .core import PHASES, Store, TZ, contact_key, norm, now, stamp
 from .service import CommercialService
 from .workspace import WorkspaceStore
 

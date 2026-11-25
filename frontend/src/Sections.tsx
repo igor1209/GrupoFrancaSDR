@@ -3,7 +3,7 @@ import {Save} from 'lucide-react';
 import {Button,Empty,Header} from './components';
 import {FrancaAI} from './Platform';
 import {date} from './api';
-import {can,type State,type Lead,type Action} from './types';
+import {type State,type Lead,type Action} from './types';
 
 export function whatsappLink(value:string){
   if(value.includes('@'))return '';

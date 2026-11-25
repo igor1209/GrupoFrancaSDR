@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import {afterEach,beforeAll,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {VoiceSelection,VoicePanel,VoiceSettings,voiceDate} from './Voice';

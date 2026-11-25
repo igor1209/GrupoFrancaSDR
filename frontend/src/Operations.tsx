@@ -2,19 +2,15 @@ import { useState, type FormEvent } from "react";
 import {
   Plus,
   Trash2,
-  ArrowDown,
   Check,
   Clock3,
   MessageSquare,
   ClipboardList,
   Workflow,
   ArrowUpRight,
-  Plug,
-  Phone,
   CalendarDays,
   Sparkles,
   Save,
-  ShieldCheck,
 } from "lucide-react";
 import type { State, Action, Step, Config } from "./types";
 import { Avatar, Button, Empty, Header, Modal, Phase } from "./components";

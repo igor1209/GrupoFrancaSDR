@@ -5,8 +5,6 @@ import {
   CalendarCheck,
   Check,
   GripVertical,
-  Mail,
-  MoreHorizontal,
   Plus,
   Send,
   Target,
@@ -15,7 +13,7 @@ import {
 import { api, csv, date } from "./api";
 import { Avatar, Button, Empty, Header, Modal, NewButton } from "./components";
 import { FrancaAI, Integrations } from "./Platform";
-import { can, commercialStage, type Action, type Lead, type State, type User } from "./types";
+import { can, commercialStage, type Action, type State, type User } from "./types";
 
 type Props = { state: State; act: Action; busy: boolean };
 const stages: Record<string, string> = {

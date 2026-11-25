@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import {afterEach,beforeAll,expect,it,vi} from 'vitest';
 import {render,screen,cleanup,waitFor,fireEvent,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

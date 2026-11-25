@@ -10,7 +10,6 @@ import shutil
 import socket
 import sqlite3
 import subprocess
-import sys
 
 BLOCKED = {"private", "whatsapp_sessions", "node_modules", ".venv", ".git", "backups", "__pycache__"}
 

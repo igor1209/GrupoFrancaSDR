@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError
 from .. import google_accounts, whatsapp
-from ..core import Store, stamp
+from ..core import stamp
 from ..team import AccessError
 from .policy import Strict, Policy, ZONE, compact, instant, iso, parse, permitted
 from .store import digest, encode, uid

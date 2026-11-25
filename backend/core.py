@@ -1,14 +1,11 @@
 """Grupo França SDR 0.2 — aplicativo local, Python 3.13, sem dependências.
 Adaptadores: regras, OpenAI Responses e Ollama local. Nenhum canal externo envia mensagens.
 """
-import csv
 import json
 import os
-import queue
 import re
 import socket
 import sqlite3
-import threading
 import unicodedata
 import urllib.error
 import urllib.parse

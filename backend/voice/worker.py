@@ -3,7 +3,7 @@ import threading
 from datetime import timedelta
 
 from .store import VoiceStore, uid, encode
-from .policy import instant, iso, parse, TERMINAL
+from .policy import instant, iso, parse
 from .providers import TwilioPhone, CreationError, check_realtime_capacity
 from ..team import AccessError
 

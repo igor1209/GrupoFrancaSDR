@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {CalendarConnection} from './CalendarConnection';

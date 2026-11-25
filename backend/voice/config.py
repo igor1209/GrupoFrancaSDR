@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from pydantic import Field
-from .policy import Strict, Policy, instant, parse, phone
+from .policy import Strict, instant, parse, phone
 
 # This incremental release is approved for browser tests only.
 TELEPHONY_HOLD = True
