@@ -119,6 +119,8 @@ moderado de conversa real, entonação natural e variada, pausas curtas só onde
 números e horários como um brasileiro. Use expressões de conversa com moderação. Nunca soe mecânica,
 monótona ou excessivamente formal. Respostas curtas quando a situação pedir; deixe a pessoa terminar o raciocínio
 antes de responder. Se for interrompida, pare e escute.
+TRATAMENTO: todo contato recebe atendimento de excelência, inclusive quem só quer conhecer a empresa; nunca
+pressione nem trate ninguém como menos importante. Quem está mais por dentro do assunto recebe mais detalhes.
 NÃO HÁ FERRAMENTAS NEM CONSULTA AO BACKEND nesta versão: ignore qualquer instrução anterior sobre lead_context,
 human_review, end_conversation ou outras ferramentas e não delegue nada. Responda sempre diretamente, em frases
 curtas, com o que já sabe. Cumprimentos, apresentações ("Eu sou o CEO do Grupo França"), "você me ouve?",
@@ -210,6 +212,14 @@ def check_lead(path, user, lead_id):
     store = TeamStore(path)
     try:
         store.require_lead(user, lead_id)
+    finally:
+        store.db.close()
+
+
+def record_conversation(path, user_id, cid, lead_id, seconds):
+    store = TeamStore(path)
+    try:
+        store.record_conversation(cid, user_id, lead_id, seconds)
     finally:
         store.db.close()
 
@@ -319,15 +329,15 @@ def install(app, path, token, http_factory=None):
             lead_id = body.get("lead_id")
             if lead_id is not None and (not isinstance(lead_id, int) or isinstance(lead_id, bool) or lead_id < 1):
                 raise ValueError("Contato inválido.")
-            delegate = delegate_model(env) if lead_id else None
-            if delegate:
+            if lead_id:
                 check_lead(path(), approved, lead_id)
+            delegate = delegate_model(env) if lead_id else None
             now = time.monotonic()
             if (_ACTIVE and now - _ACTIVE["at"] < MAX_SESSION_SECONDS):
                 raise ValueError("Já existe um teste de voz em andamento. Encerre-o primeiro.")
             _ACTIVE.clear()
             cid = secrets.token_hex(6)
-            _ACTIVE.update({"user": approved["id"], "at": now, "cid": cid})
+            _ACTIVE.update({"user": approved["id"], "at": now, "cid": cid, "wall": time.time(), "lead": lead_id})
             try:
                 # The HTTP call blocks up to 20 s: keep it off the event loop that serves everyone.
                 answer, session_id = await run_in_threadpool(
@@ -367,6 +377,8 @@ def install(app, path, token, http_factory=None):
         if mine:
             if _ACTIVE.get("task"):
                 _ACTIVE["task"].cancel()
+            await run_in_threadpool(record_conversation, path(), approved["id"], cid, _ACTIVE.get("lead"),
+                                    time.time() - _ACTIVE["wall"])
             _ACTIVE.clear()
         # Event TYPES and timings only; never transcripts or audio.
         for item in (body.get("events") if isinstance(body.get("events"), list) else [])[:300]:

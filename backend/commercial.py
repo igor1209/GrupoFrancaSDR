@@ -144,6 +144,9 @@ class GrowthStore(WorkspaceStore):
         CREATE TABLE IF NOT EXISTS gf_lead_info (
           lead_id INTEGER NOT NULL REFERENCES leads(id), field TEXT NOT NULL, value TEXT NOT NULL,
           created TEXT NOT NULL, PRIMARY KEY(lead_id, field));
+        CREATE TABLE IF NOT EXISTS gf_voice_sessions (
+          cid TEXT PRIMARY KEY, user_id INTEGER NOT NULL, lead_id INTEGER REFERENCES leads(id),
+          seconds INTEGER NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS gf_profiles (
           lead_id INTEGER PRIMARY KEY REFERENCES leads(id), email TEXT NOT NULL DEFAULT '',
           segment TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', goal TEXT NOT NULL DEFAULT '',
@@ -213,6 +216,31 @@ class GrowthStore(WorkspaceStore):
                             (lid, field, value, stamp()))
             after = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=?', (lid,)).fetchone()[0]
         return before, after
+
+    def record_conversation(self, cid, user_id, lead_id, seconds):
+        """One row per Luiza conversation: when, how long, with whom. Never the speech."""
+        with self.db:
+            self.db.execute('INSERT OR IGNORE INTO gf_voice_sessions(cid,user_id,lead_id,seconds,created) VALUES (?,?,?,?,?)',
+                            (cid, user_id, lead_id, max(0, int(seconds)), stamp()))
+
+    def luiza_stats(self):
+        """Dashboard numbers for the last 7, 30 and 90 days. Qualified = told us at least one fact."""
+        result = {}
+        for days in (7, 30, 90):
+            since = (now() - timedelta(days=days)).isoformat(timespec='seconds')
+            rows = self.db.execute('SELECT seconds,lead_id FROM gf_voice_sessions WHERE created>=?', (since,)).fetchall()
+            leads = sorted({r['lead_id'] for r in rows if r['lead_id']})
+            known = {r[0]: r[1] for r in self.db.execute(
+                'SELECT lead_id,count(*) FROM gf_lead_info WHERE lead_id IN (%s) GROUP BY lead_id' % ','.join('?' * len(leads)),
+                leads)} if leads else {}
+            total = sum(r['seconds'] for r in rows)
+            temperatures = {'frio': 0, 'morno': 0, 'quente': 0}
+            for count in known.values():
+                temperatures[temperature(count)] += 1
+            result[days] = {'conversations': len(rows), 'over_30s': sum(1 for r in rows if r['seconds'] >= 30),
+                            'seconds_total': total, 'seconds_avg': round(total / len(rows)) if rows else 0,
+                            'qualified': len(known), 'temperatures': temperatures}
+        return result
 
     def save_profile(self, lid, values):
         clean = {key: values[key] for key in PROFILE_FIELDS if key in values}

@@ -13,6 +13,20 @@ from test_voice_access import CONTENT
 OFFER = "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\n"
 ANSWER = "v=0\r\no=- 2 2 IN IP4 127.0.0.1\r\ns=answer\r\n"
 ORIGIN = {"origin": "http://127.0.0.1:8780"}
+DBPATH = None
+
+
+def setUpModule():
+    # Stopping a conversation writes one row, so even the doubles need a throwaway database.
+    global DBPATH, _TEMP
+    import tempfile
+    from pathlib import Path
+    _TEMP = tempfile.TemporaryDirectory()
+    DBPATH = Path(_TEMP.name) / "sdr.sqlite3"
+
+
+def tearDownModule():
+    _TEMP.cleanup()
 
 
 def mock_client(status=201, seen=None):
@@ -31,6 +45,7 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual(payload["transport"], {"type": "webrtc", "sdp": OFFER})
         self.assertIn("Luiza, com Z", payload["session"]["instructions"])
         self.assertIn("assistente virtual", payload["session"]["instructions"])
+        self.assertIn("excelência", payload["session"]["instructions"])
 
     def test_settings_validate_model_and_voice(self):
         self.assertEqual(live.live_settings({}), ("gpt-live-1.1", "bossa"))
@@ -45,7 +60,7 @@ class RouteTests(unittest.TestCase):
         live._ACTIVE.clear()
         self.app = FastAPI()
         self.seen = []
-        live.install(self.app, lambda: "db", lambda: "tok", mock_client(seen=self.seen))
+        live.install(self.app, lambda: DBPATH, lambda: "tok", mock_client(seen=self.seen))
         self.client = TestClient(self.app)
         self.env = {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000"}
         patcher = patch.object(live, "snapshot", return_value={"id": 7, "version_id": 1, "content": CONTENT})
@@ -84,7 +99,7 @@ class RouteTests(unittest.TestCase):
         bad = self.client.post("/api/voice-live/session", json={"sdp": "x"}, headers=ORIGIN)
         self.assertEqual(bad.status_code, 400)
         app = FastAPI()
-        live.install(app, lambda: "db", lambda: "tok", mock_client(status=401))
+        live.install(app, lambda: DBPATH, lambda: "tok", mock_client(status=401))
         failed = TestClient(app).post("/api/voice-live/session", json={"sdp": OFFER}, headers=ORIGIN)
         self.assertEqual(failed.status_code, 400)
         self.assertNotIn("sk-test", failed.text)
@@ -286,7 +301,7 @@ class ToolRouteTests(unittest.TestCase):
     def setUp(self):
         live._ACTIVE.clear()
         self.app, self.seen, self.sidebands = FastAPI(), [], []
-        live.install(self.app, lambda: "db", lambda: "tok", mock_client(seen=self.seen))
+        live.install(self.app, lambda: DBPATH, lambda: "tok", mock_client(seen=self.seen))
         self.client = TestClient(self.app)
         self.env = {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000", "GF_LIVE_TOOLS": "1"}
         for target, value in (("snapshot", {"id": 7, "role": "manager", "version_id": 1, "content": CONTENT}),):
@@ -314,3 +329,69 @@ class ToolRouteTests(unittest.TestCase):
         self.post(lead_id=5)
         self.assertNotIn("delegation", json.loads(self.seen[-1].content)["session"])
         self.assertEqual(len(self.sidebands), 1)
+
+
+class ConversationRecordTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from backend.team import TeamStore
+        live._ACTIVE.clear()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "sdr.sqlite3"
+        store = TeamStore(self.path)
+        self.lid = store.create("Ana", "Loja Ana", "ana@example.test")
+        store.db.close()
+        self.user = {"id": 1, "role": "manager", "version_id": 1, "content": CONTENT}
+        self.app = FastAPI()
+        live.install(self.app, lambda: self.path, lambda: "tok", mock_client())
+        self.client = TestClient(self.app)
+        for patcher in (patch.object(live, "snapshot", side_effect=lambda *a, **k: self.user),
+                        patch.object(live, "environment", lambda: {"GF_VOICE_OPENAI_API_KEY": "sk-test-secret-key-0000000000"})):
+            self.addCleanup(patcher.stop)
+            patcher.start()
+
+    def rows(self):
+        from backend.team import TeamStore
+        store = TeamStore(self.path)
+        try:
+            return [dict(r) for r in store.db.execute("SELECT * FROM gf_voice_sessions")]
+        finally:
+            store.db.close()
+
+    def start(self, **extra):
+        return self.client.post("/api/voice-live/session", json={"sdp": OFFER, **extra}, headers=ORIGIN)
+
+    def test_stop_records_one_conversation_with_its_duration_and_contact(self):
+        cid = self.start(lead_id=self.lid).json()["cid"]
+        live._ACTIVE["wall"] -= 42  # pretend the conversation lasted 42 s
+        self.client.post("/api/voice-live/stop", json={"cid": cid}, headers=ORIGIN)
+        self.client.post("/api/voice-live/stop", json={"cid": cid}, headers=ORIGIN)  # a repeated stop adds nothing
+        rows = self.rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["cid"], rows[0]["lead_id"]), (cid, self.lid))
+        self.assertTrue(42 <= rows[0]["seconds"] < 50)
+
+    def test_a_foreign_stop_records_nothing_and_a_foreign_contact_is_refused(self):
+        self.start()
+        self.client.post("/api/voice-live/stop", json={"cid": "0" * 12}, headers=ORIGIN)
+        self.assertEqual(self.rows(), [])
+        live._ACTIVE.clear()
+        self.user = {"id": 99, "role": "seller", "version_id": 1, "content": CONTENT}
+        self.assertEqual(self.start(lead_id=self.lid).status_code, 403)
+
+    def test_stats_count_conversations_and_qualified_contacts_by_temperature(self):
+        from backend.team import TeamStore
+        store = TeamStore(self.path)
+        hot, cold, none = self.lid, store.create("Bia", "Loja Bia", "bia@example.test"), store.create("Caio", "Loja Caio", "c@example.test")
+        for field in ("company", "activity", "difficulty", "process", "interest", "decision_role"):
+            store.record_info(hot, field, "valor")
+        store.record_info(cold, "company", "valor")
+        for cid, lead, seconds in (("a" * 12, hot, 120), ("b" * 12, hot, 20), ("c" * 12, cold, 45), ("d" * 12, None, 5), ("e" * 12, none, 90)):
+            store.record_conversation(cid, 1, lead, seconds)
+        stats = store.luiza_stats()[7]
+        store.db.close()
+        self.assertEqual((stats["conversations"], stats["over_30s"], stats["seconds_total"], stats["seconds_avg"]), (5, 3, 280, 56))
+        self.assertEqual(stats["qualified"], 2)  # any contact that told us something; "none" told nothing
+        self.assertEqual(stats["temperatures"], {"frio": 1, "morno": 0, "quente": 1})
