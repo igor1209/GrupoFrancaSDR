@@ -196,7 +196,7 @@ class ToolPayloadTests(unittest.TestCase):
         delegation = tooled["session"]["delegation"]
         self.assertEqual(delegation["type"], "responses")
         self.assertEqual(delegation["responses"]["model"], "gpt-5.6-terra")
-        self.assertEqual([tool["name"] for tool in delegation["responses"]["tools"]], ["record_info"])
+        self.assertEqual([tool["name"] for tool in delegation["responses"]["tools"]], ["record_info", "suggest_whatsapp"])
         self.assertNotIn("NÃO HÁ FERRAMENTAS", tooled["session"]["instructions"])
         self.assertIn("record_info", tooled["session"]["instructions"])
 
@@ -514,3 +514,49 @@ class RecentConversationsTests(unittest.TestCase):
             result = store.lead_temperatures({warm, quiet})  # "other" is outside the caller's portfolio
             store.db.close()
         self.assertEqual(result, {warm: "morno"})
+
+
+class WhatsAppSuggestionTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from backend import whatsapp
+        from backend.team import TeamStore
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "sdr.sqlite3"
+        store = TeamStore(self.path)
+        whatsapp.schema(store)
+        self.lid = store.create("Ana", "Loja Ana", "ana@example.test")
+        self.blocked = store.create("Bia", "Loja Bia", "bia@example.test")
+        store.update(self.blocked, blocked=1)
+        store.db.close()
+        self.manager = {"id": 1, "role": "manager"}
+
+    def notes_and_sends(self):
+        from backend.team import TeamStore
+        store = TeamStore(self.path)
+        try:
+            notes = [m["text"] for m in store.messages(self.lid) if m["provider"] == "Luiza · sugestão de WhatsApp"]
+            return notes, store.db.execute("SELECT count(*) FROM wa_sends").fetchone()[0]
+        finally:
+            store.db.close()
+
+    def test_suggestion_needs_the_contact_consent_and_never_sends(self):
+        run = live.tool_runner(self.path, self.manager, self.lid)
+        refused = run("suggest_whatsapp", {"category": "confirmation", "consent": False})
+        self.assertFalse(refused["ok"])
+        self.assertEqual(self.notes_and_sends(), ([], 0))
+        accepted = run("suggest_whatsapp", {"category": "scheduling", "consent": True})
+        notes, sends = self.notes_and_sends()
+        self.assertTrue(accepted["ok"])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("WhatsApp", notes[0])
+        self.assertEqual(sends, 0)  # a seller confirms the real send on the WhatsApp page
+
+    def test_blocked_contacts_unknown_categories_and_foreign_sellers_are_refused(self):
+        args = {"category": "confirmation", "consent": True}
+        self.assertFalse(live.tool_runner(self.path, self.manager, self.blocked)("suggest_whatsapp", args)["ok"])
+        self.assertFalse(live.tool_runner(self.path, self.manager, self.lid)("suggest_whatsapp", {"category": "promo", "consent": True})["ok"])
+        self.assertFalse(live.tool_runner(self.path, {"id": 99, "role": "seller"}, self.lid)("suggest_whatsapp", args)["ok"])
+        self.assertEqual(self.notes_and_sends(), ([], 0))

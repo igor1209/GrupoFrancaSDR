@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 2026-11-25 (16ª etapa) — Painel completo da Luiza, latência e WhatsApp sugerido
+- **Sessão real validada:** duas ferramentas paralelas (`record_info`) rodaram, `response.completed` chegou, a conversa seguiu 90 s sem erro; o contato ficou "morno" (3 de 8) com uma nota.
+- Ligações individuais: lista "Conversas recentes da Luiza" (data, contato, duração, temperatura) para o gerente (`luiza_recent`).
+- Selo de temperatura (Frio/Morno/Quente) ao lado da etapa do contato, em todas as telas que usam `Phase` (`lead_temperature` no estado, calculado pelo servidor, respeitando a carteira de cada usuário).
+- Latência: o texto da resposta chegava antes do áudio e apagava o instante da fala; agora todo turno é medido (teste com relógio falso).
+- 2b: ferramenta `suggest_whatsapp(category, consent)`: só com autorização do contato e contato não bloqueado, grava uma nota "Luiza · sugestão de WhatsApp"; **nunca envia** (o vendedor confirma na página WhatsApp, com prévia e trava de 10 s). Envio automático pela Luiza NÃO foi feito (decisão de Igor pendente). Agenda (2c) continua BLOQUEADA.
+- Testes: backend 263 OK, frontend 59 OK, tsc e build OK. Falta validar com conversa real: sugestão de WhatsApp, lista e selo na tela.
+
 ## 2026-11-25 (15ª etapa) — Ferramentas rodaram; conversa caía por erro após a 2ª chamada paralela
 - Log real: `record_info` (company, interest) executou no servidor, e 200 ms depois a OpenAI mandou `error` e o navegador encerrou. Causa provável (teste reproduz): o servidor enviava `response.create` após CADA chamada; com duas chamadas paralelas a primeira retomada deixava a segunda sem resposta.
 - Correção: as respostas das chamadas pendentes são juntadas e enviadas com UM `response.create`, ao chegar `response.completed`/`response.done` ou, se o provedor não sinalizar, após 3 s.

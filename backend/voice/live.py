@@ -8,8 +8,9 @@ operation. No telephony. Metadata-only logging.
 
 Phase 2a (off unless GF_LIVE_TOOLS=1 and a contact is selected): the model delegates tool calls to a
 backend model; this server runs them over the documented sideband WebSocket, so the key and the CRM
-never reach the browser. The only tool, record_info, stores what the contact says and the SERVER derives the temperature
-(frio/morno/quente by how many of 8 facts are known); it never changes the contact, sends or books.
+never reach the browser. Tools: record_info stores what the contact says and the SERVER derives the temperature (frio/morno/
+quente by how many of 8 facts are known); suggest_whatsapp leaves a note for the seller, who confirms the
+real send. Nothing here changes the contact, sends a message or books.
 """
 import asyncio
 from contextlib import closing
@@ -26,6 +27,8 @@ import time
 import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from typing import Literal
+
 from pydantic import Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -138,7 +141,9 @@ agendamento, envio, retorno ou registro no CRM; diga que o vendedor fará a conf
 TOOLS_RULE = """QUALIFICAÇÃO: durante a conversa, descubra com naturalidade, sem interrogar nem perguntar tudo de uma vez: empresa,
 atividade, dificuldade, como fazem hoje, interesse, quem decide, prazo e próximo passo. Cada vez que o interlocutor
 disser uma dessas informações, chame record_info com o campo e um valor curto, com as palavras dele; nunca invente.
-Não revele nem comente a temperatura do lead. A ferramenta não agenda, não envia mensagem e não altera o contato.
+Não revele nem comente a temperatura do lead. WHATSAPP: só depois de o interlocutor autorizar expressamente receber
+mensagem por WhatsApp, chame suggest_whatsapp com consent=true e a categoria; quem envia é o vendedor, depois de
+conferir, então nunca diga que a mensagem já foi enviada. Nenhuma ferramenta agenda nem altera o contato.
 Cumprimentos, apresentações ("Eu sou o CEO do Grupo França"), "você me ouve?" e perguntas simples: responda na hora,
 sem ferramenta.
 """
@@ -148,7 +153,7 @@ diga que o vendedor fará a conferência. Não invente dados.
 LUIZA_TOOLS = (LUIZA.replace(LUIZA[LUIZA.index("NÃO HÁ"):LUIZA.index("Uma declaração")], TOOLS_RULE)
                .replace(LUIZA[LUIZA.index("LIMITES DESTA"):], TOOLS_LIMITS))
 DELEGATE_INSTRUCTIONS = ("Você executa as tarefas de CRM da Luiza, assistente comercial do Grupo França. "
-                         "Chame record_info somente com o que o interlocutor disse. Responda em português.")
+                         "Chame record_info e suggest_whatsapp somente com o que o interlocutor disse e autorizou. Responda em português.")
 
 
 def live_settings(env):
@@ -176,12 +181,27 @@ class Info(Strict):
     value: str = Field(min_length=2, max_length=300)
 
 
-def tool_schema():
-    schema = Info.model_json_schema()
-    schema.pop("title", None)
-    return {"type": "function", "name": "record_info", "parameters": schema,
-            "description": "Registrar uma informação que o interlocutor acabou de dizer sobre si ou a empresa: campo e valor "
-                           "curto. O servidor calcula a temperatura do lead (frio, morno, quente); não a invente."}
+class Whatsapp(Strict):
+    category: Literal["confirmation", "scheduling", "qualification", "return"]
+    consent: bool
+
+
+WHATSAPP_LABELS = {"confirmation": "confirmação", "scheduling": "agendamento", "qualification": "qualificação", "return": "retorno"}
+TOOL_MODELS = {
+    "record_info": (Info, "Registrar uma informação que o interlocutor acabou de dizer sobre si ou a empresa: campo e valor "
+                          "curto. O servidor calcula a temperatura do lead (frio, morno, quente); não a invente."),
+    "suggest_whatsapp": (Whatsapp, "Sugerir ao vendedor uma mensagem de WhatsApp (categoria) DEPOIS de o interlocutor autorizar "
+                                   "expressamente receber; consent=true só nesse caso. Não envia nada."),
+}
+
+
+def tool_schemas():
+    result = []
+    for name, (model, description) in TOOL_MODELS.items():
+        schema = model.model_json_schema()
+        schema.pop("title", None)
+        result.append({"type": "function", "name": name, "description": description, "parameters": schema})
+    return result
 
 
 def build_payload(model, voice, version, sdp, delegate=None):
@@ -190,7 +210,7 @@ def build_payload(model, voice, version, sdp, delegate=None):
     if delegate:
         session["delegation"] = {"type": "responses", "responses": {
             "model": delegate, "instructions": DELEGATE_INSTRUCTIONS,
-            "tools": [tool_schema()], "tool_choice": "auto"}}
+            "tools": tool_schemas(), "tool_choice": "auto"}}
     return {"session": session, "transport": {"type": "webrtc", "sdp": sdp}}
 
 
@@ -227,29 +247,47 @@ def record_conversation(path, user_id, cid, lead_id, seconds):
         store.db.close()
 
 
+def _record_info(store, lead_id, info):
+    before, known = store.record_info(lead_id, info.field, info.value)
+    level = temperature(known)
+    if temperature(before) != level:  # one note per change, so the seller sees it without noise
+        store.message(lead_id, "assistant", f"Luiza (voz): lead {level} ({known} de 8 informações).", "Luiza · qualificação")
+    AUDIO_LOG.info("live tool record_info field=%s known=%d", info.field, known)
+    return {"ok": True, "known": known, "temperature": level, "status": "Registrado."}
+
+
+def _suggest_whatsapp(store, lead_id, args):
+    """A suggestion only: the seller confirms the real send (preview + confirmation) on the WhatsApp page."""
+    if not args.consent:
+        raise ValueError("O contato precisa autorizar o WhatsApp antes; pergunte e só então sugira.")
+    if store.lead(lead_id)["blocked"]:
+        raise ValueError("Contato bloqueado: não é permitido sugerir mensagem.")
+    store.message(lead_id, "assistant", f"Luiza (voz): o contato autorizou receber WhatsApp. Sugestão: mensagem de "
+                  f"{WHATSAPP_LABELS[args.category]}. Confirme o envio na página WhatsApp.", "Luiza · sugestão de WhatsApp")
+    AUDIO_LOG.info("live tool suggest_whatsapp category=%s", args.category)
+    return {"ok": True, "status": "Sugestão registrada. O vendedor confirma o envio; não diga que já foi enviada."}
+
+
+TOOL_ACTIONS = {"record_info": _record_info, "suggest_whatsapp": _suggest_whatsapp}
+
+
 def tool_runner(path, user, lead_id):
     """Run the model's tool calls with the identity and contact fixed when the session started."""
     def run(name, arguments):
-        if name != "record_info" or not isinstance(arguments, dict):
+        if name not in TOOL_MODELS or not isinstance(arguments, dict):
             return {"ok": False, "error": "Ferramenta ou argumentos inválidos."}
         try:
-            info = Info.model_validate(arguments)
+            args = TOOL_MODELS[name][0].model_validate(arguments)
         except ValidationError:
             return {"ok": False, "error": "Argumentos não correspondem ao schema."}
         store = TeamStore(path)
         try:
             store.require_lead(user, lead_id)
-            before, known = store.record_info(lead_id, info.field, info.value)
-            level = temperature(known)
-            if temperature(before) != level:  # one note per change, so the seller sees it without noise
-                store.message(lead_id, "assistant", f"Luiza (voz): lead {level} ({known} de 8 informações).",
-                              "Luiza · qualificação")
+            return TOOL_ACTIONS[name](store, lead_id, args)
         except (AccessError, ValueError) as error:
             return {"ok": False, "error": str(error)}
         finally:
             store.db.close()
-        AUDIO_LOG.info("live tool record_info field=%s known=%d", info.field, known)
-        return {"ok": True, "known": known, "temperature": level, "status": "Registrado."}
     return run
 
 

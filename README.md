@@ -63,7 +63,7 @@ O comando `testes` redireciona `diagnostics/voice_events.log` e `diagnostics/sec
 4. O áudio flui navegador ↔ OpenAI. Ao encerrar, `POST /api/voice-live/stop` registra tipos de evento e latências (nunca falas).
 A chave nunca chega ao navegador. Configuração (variáveis de ambiente do processo do servidor): `GF_VOICE_OPENAI_API_KEY` (obrigatória),
 `GF_LIVE_MODEL` (padrão `gpt-live-1.1`), `GF_LIVE_VOICE` (`bossa`|`tempo`|`marin`, padrão `bossa`).
-Fase 2a (desligada por padrão): `GF_LIVE_TOOLS=1` + um contato escolhido na tela faz a Luiza delegar a um modelo de backend (`GF_LIVE_DELEGATE_MODEL`, padrão `gpt-5.6-terra`, o citado na documentação) e registrar, durante a chamada, o que o contato diz (`record_info`: empresa, atividade, dificuldade, processo, interesse, decisor, prazo, próximo passo). **O servidor calcula a temperatura**: frio 0–2 informações, morno 3–5, quente 6–8 (`commercial.temperature`). Não agenda, não envia mensagem e não altera o contato.
+Fase 2a (desligada por padrão): `GF_LIVE_TOOLS=1` + um contato escolhido na tela faz a Luiza delegar a um modelo de backend (`GF_LIVE_DELEGATE_MODEL`, padrão `gpt-5.6-terra`, o citado na documentação) e registrar, durante a chamada, o que o contato diz (`record_info`: empresa, atividade, dificuldade, processo, interesse, decisor, prazo, próximo passo). **O servidor calcula a temperatura**: frio 0–2 informações, morno 3–5, quente 6–8 (`commercial.temperature`). Também `suggest_whatsapp`: com autorização do contato, deixa uma nota para o vendedor confirmar o envio na página WhatsApp. Não agenda, não envia mensagem sozinha e não altera o contato.
 
 ## Manutenção
 - Antes de alterar: leia a seção Arquitetura abaixo e `ESTADO.md`; escreva o teste que falha primeiro.
