@@ -7,12 +7,13 @@ import {Avatar,Brand,Button,Loading,Modal} from './components';
 import {can,type State,type Lead,type Page,type Action,type Session} from './types';
 import {Overview,SalesPipeline,Management} from './Workplace';
 import {Contacts,ContactForm,Growth,Agenda} from './Platform';
+import {Approvals} from './Approvals';
 import {Cadences} from './Operations';
 import {VoicePanel,VoiceSettings} from './Voice';
 import {WhatsAppPage,CallsHistory,CadenceHistory,Returns,ContactNotes,AgentSettings,whatsappLink} from './Sections';
 import './navigation.css';
 
-type Screen=Page|'whatsapp'|'history_calls'|'history_cadences'|'returns';
+type Screen=Page|'whatsapp'|'history_calls'|'history_cadences'|'returns'|'approvals';
 const menu:readonly [Screen,string,LucideIcon][]=[
   ['dashboard','Visão geral',ChartNoAxesColumnIncreasing],
   ['growth','Análise comercial',ChartNoAxesCombined],
@@ -21,7 +22,7 @@ const menu:readonly [Screen,string,LucideIcon][]=[
   ['whatsapp','WhatsApp',MessageSquare],
   ['agenda','Agenda',CalendarDays],
 ];
-const titles:Partial<Record<Screen,string>>={history_calls:'Ligações individuais',history_cadences:'Histórico de cadências',returns:'Retornos',settings:'Assistente',cadences:'Fluxo de cadência',blocked:'Blacklist',team:'Equipe'};
+const titles:Partial<Record<Screen,string>>={approvals:'Aprovações',history_calls:'Ligações individuais',history_cadences:'Histórico de cadências',returns:'Retornos',settings:'Assistente',cadences:'Fluxo de cadência',blocked:'Blacklist',team:'Equipe'};
 export default function App(){
   const [session,setSession]=useState<Session|null>(null),[state,setState]=useState<State|null>(null);
   const [page,setPage]=useState<Screen>('dashboard'),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -57,7 +58,7 @@ export default function App(){
   const manager=state.user?.role==='manager';
   const lead=state.leads.find(l=>l.id===selected);
   function navigate(next:Screen){
-    if(!manager&&['settings','team','cadences','blocked'].includes(next))return;
+    if(!manager&&['settings','team','cadences','blocked','approvals'].includes(next))return;
     setPage(next);setSidebar(false);setSelected(null);
     if(['history_calls','history_cadences','returns'].includes(next))setHistoryOpen(true);
     if(['settings','cadences','blocked'].includes(next))setSettingsOpen(true);
@@ -83,6 +84,7 @@ export default function App(){
           {settingsOpen&&<div className="nav-submenu" id="settings-menu">{([['settings','Assistente'],['cadences','Fluxo de Cadência'],['blocked','Blacklist']] as const).map(([key,label])=><button key={key} disabled={busy} className={page===key?'active':''} onClick={()=>navigate(key)}>{label}</button>)}</div>}
         </div>}
         {manager&&<button disabled={busy} className={page==='team'?'active':''} onClick={()=>navigate('team')}><BarChart3 size={18}/><span>Equipe</span></button>}
+        {manager&&<button disabled={busy} className={page==='approvals'?'active':''} onClick={()=>navigate('approvals')}><ShieldCheck size={18}/><span>Aprovações{(state.proposals??[]).some(p=>p.status==='pendente')?' •':''}</span></button>}
       </nav>
       <div className="sidebar-footer"><div className="account"><Avatar name={state.user?.name||'Igor França'}/><div><b>{state.user?.name}</b><small>{manager?'Gerente':'Vendedor'}</small></div>
         <Button variant="icon" title="Alterar senha" onClick={()=>{setPasswordError('');setPassword(true);}}><KeyRound size={16}/></Button>
@@ -115,6 +117,7 @@ export default function App(){
         </>}
         {page==='cadences'&&manager&&<Cadences state={state} act={act} busy={busy} open={open} confirm={confirm}/>}
         {page==='team'&&manager&&<Management state={state} act={act} busy={busy}/>}
+        {page==='approvals'&&manager&&<Approvals state={state} act={act} busy={busy}/>}
       </main>
     </div>
     {lead&&<Modal title={lead.name||lead.company} close={()=>setSelected(null)} busy={busy}><p>{lead.company} · {lead.contact}</p><p>{lead.need||'Sem necessidade registrada.'}</p><div className="gf-actions">{!lead.blocked&&whatsappLink(lead.contact)&&<a className="btn primary" href={whatsappLink(lead.contact)} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>}{can(state,'edit')&&<Button onClick={()=>edit(lead)}>Editar cadastro</Button>}</div>{lead.blocked&&<p>Contato em Não contatar.</p>}{can(state,'edit')?<ContactNotes key={lead.id} lead={lead} act={act} busy={busy}/>:<p>{lead.notes||'Sem notas.'}</p>}</Modal>}

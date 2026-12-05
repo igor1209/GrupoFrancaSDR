@@ -85,7 +85,26 @@ export interface LuizaConversation {
   known: number;
   temperature: string;
 }
+export interface Proposal {
+  id: number;
+  lead_id: number;
+  name: string;
+  company: string;
+  agent: string;
+  tipo: string;
+  valor_proposto: string;
+  valor_base: string;
+  valor_anterior: string | null;
+  fatos_contados: number;
+  justificativa: string;
+  evidencias: { campo: string; trecho: string }[];
+  status: "pendente" | "aprovada" | "rejeitada" | "obsoleta";
+  created: string;
+  decided_at: string | null;
+  motivo: string;
+}
 export interface State {
+  proposals?: Proposal[];
   user?: User;
   lead_temperature?: Record<number, string>;
   luiza?: Record<number, LuizaStats> | null;
