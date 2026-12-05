@@ -16,6 +16,7 @@ else:
                             hash_len=32, salt_len=16, type=Type.ID)
 
 from .commercial import GrowthStore
+from . import agents
 from .core import stamp, now
 from . import mfa
 
@@ -455,4 +456,5 @@ def scoped_state(store,user):
             'workspace':workspace,'commercial':commercial,'team':store.team_state(user),
             'lead_temperature':store.lead_temperatures(ids),
             'luiza':store.luiza_stats() if user['role']=='manager' else None,
-            'luiza_recent':store.luiza_recent() if user['role']=='manager' else []}
+            'luiza_recent':store.luiza_recent() if user['role']=='manager' else [],
+            'proposals':agents.review_list(store.db) if user['role']=='manager' else []}

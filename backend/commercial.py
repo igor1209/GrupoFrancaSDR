@@ -16,9 +16,8 @@ from .core import DEFAULTS, PHASES, Provider, Store, TZ, apply_turn, contact_key
 
 RUNTIME = Credentials()
 PHASES.update(goal='Objetivo comercial', timing='Prazo da melhoria')
-def temperature(known):
-    """Lead temperature by how many of the 8 qualification facts the contact has given."""
-    return 'frio' if known <= 2 else 'morno' if known <= 5 else 'quente'
+from . import agents
+from .temperature import FACTS_SQL, temperature  # regra canônica: ver backend/temperature.py
 
 
 PROFILE_FIELDS = ('email', 'segment', 'source', 'goal', 'timing', 'qualified', 'outcome', 'reason')
@@ -48,6 +47,7 @@ class WorkspaceStore(Store):
     """Additive tables keep the desktop database compatible."""
     def __init__(self, path):
         super().__init__(path)
+        agents.ensure(self.db)
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS lead_meta (
             lead_id INTEGER PRIMARY KEY REFERENCES leads(id), tags TEXT NOT NULL DEFAULT '',
@@ -210,11 +210,11 @@ class GrowthStore(WorkspaceStore):
     def record_info(self, lid, field, value):
         """Keep the latest answer per field; returns (known before, known after)."""
         with self.db:
-            before = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=?', (lid,)).fetchone()[0]
+            before = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=? AND ' + FACTS_SQL, (lid,)).fetchone()[0]
             self.db.execute('INSERT INTO gf_lead_info(lead_id,field,value,created) VALUES (?,?,?,?) '
                             'ON CONFLICT(lead_id,field) DO UPDATE SET value=excluded.value, created=excluded.created',
                             (lid, field, value, stamp()))
-            after = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=?', (lid,)).fetchone()[0]
+            after = self.db.execute('SELECT count(*) FROM gf_lead_info WHERE lead_id=? AND ' + FACTS_SQL, (lid,)).fetchone()[0]
         return before, after
 
     def record_conversation(self, cid, user_id, lead_id, seconds):
@@ -228,17 +228,21 @@ class GrowthStore(WorkspaceStore):
         ids = sorted(ids)
         if not ids:
             return {}
-        rows = self.db.execute('SELECT lead_id,count(*) FROM gf_lead_info WHERE lead_id IN (%s) GROUP BY lead_id'
+        rows = self.db.execute('SELECT lead_id,count(*) FROM gf_lead_info WHERE ' + FACTS_SQL + ' AND lead_id IN (%s) GROUP BY lead_id'
                                % ','.join('?' * len(ids)), ids)
-        return {r[0]: temperature(r[1]) for r in rows}
+        base = {r[0]: temperature(r[1]) for r in rows}
+        base.update(agents.official_map(self.db, ids))  # aprovada pelo gerente vale sobre a base
+        return base
 
     def luiza_recent(self, limit=30):
         """Latest Luiza conversations: who, how long, and how much the contact has told us."""
         rows = self.db.execute("""SELECT s.cid,s.created,s.seconds,s.lead_id,COALESCE(l.name,'') name,COALESCE(l.company,'') company,
-            (SELECT count(*) FROM gf_lead_info i WHERE i.lead_id=s.lead_id) known
+            (SELECT count(*) FROM gf_lead_info i WHERE i.lead_id=s.lead_id AND i.field NOT IN ('next_action')) known
             FROM gf_voice_sessions s LEFT JOIN leads l ON l.id=s.lead_id
             ORDER BY s.created DESC, s.rowid DESC LIMIT ?""", (limit,)).fetchall()
-        return [{**dict(r), 'temperature': temperature(r['known']) if r['known'] else ''} for r in rows]
+        official = agents.official_map(self.db, [r['lead_id'] for r in rows if r['lead_id']])
+        return [{**dict(r), 'temperature': official.get(r['lead_id']) or (temperature(r['known']) if r['known'] else '')}
+                for r in rows]
 
     def luiza_stats(self):
         """Dashboard numbers for the last 7, 30 and 90 days. Qualified = told us at least one fact."""
@@ -248,12 +252,13 @@ class GrowthStore(WorkspaceStore):
             rows = self.db.execute('SELECT seconds,lead_id FROM gf_voice_sessions WHERE created>=?', (since,)).fetchall()
             leads = sorted({r['lead_id'] for r in rows if r['lead_id']})
             known = {r[0]: r[1] for r in self.db.execute(
-                'SELECT lead_id,count(*) FROM gf_lead_info WHERE lead_id IN (%s) GROUP BY lead_id' % ','.join('?' * len(leads)),
+                'SELECT lead_id,count(*) FROM gf_lead_info WHERE ' + FACTS_SQL + ' AND lead_id IN (%s) GROUP BY lead_id' % ','.join('?' * len(leads)),
                 leads)} if leads else {}
             total = sum(r['seconds'] for r in rows)
             temperatures = {'frio': 0, 'morno': 0, 'quente': 0}
-            for count in known.values():
-                temperatures[temperature(count)] += 1
+            official = agents.official_map(self.db, leads)
+            for lid in set(known) | set(official):
+                temperatures[official.get(lid) or temperature(known[lid])] += 1
             result[days] = {'conversations': len(rows), 'over_30s': sum(1 for r in rows if r['seconds'] >= 30),
                             'seconds_total': total, 'seconds_avg': round(total / len(rows)) if rows else 0,
                             'contacts': len(leads), 'qualified': len(known), 'temperatures': temperatures}

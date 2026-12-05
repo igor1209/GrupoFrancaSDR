@@ -18,7 +18,7 @@ from .core import PHASES, now
 from .commercial import GrowthService as CommercialService
 from .team import TeamStore as WorkspaceStore, AccessError, authorize, scoped_state, password_hash, verify_password
 from .commercial import RUNTIME
-from . import whatsapp, google_accounts, calendar_view
+from . import whatsapp, google_accounts, calendar_view, agents, agent_api
 from .voice.api import install as install_voice_api
 from .voice.live import install as install_live_voice
 from .security import (LOCAL_ORIGINS, MAX_JSON_BYTES, apply_headers, client_key, event as security_event,
@@ -86,6 +86,8 @@ async def local_session(request: Request, call_next):
         origin = request.headers.get('origin')
         if origin and origin not in LOCAL_ORIGINS:
             return JSONResponse({'error':'Origem não permitida.'},403)
+        if request.url.path.startswith('/api/agent/'):
+            return await call_next(request)  # agentes: autenticação própria por Bearer token (agent_api.py)
         if request.url.path != '/api/session' and request.headers.get('x-sdr-token') != TOKEN:
             return JSONResponse({'error':'Sessão expirada. Atualize a página.'},403)
         if request.method == 'POST':
@@ -148,6 +150,7 @@ async def security_envelope(request: Request, call_next):
 # The browser voice UI and local voice panel use these routes. Keep both mounted
 # on this same authenticated app so browser sessions use the existing DB/token.
 install_voice_api(app, lambda: DB)
+agent_api.install(app, lambda: DB)
 install_live_voice(app, lambda: DB, lambda: TOKEN)
 
 @app.get('/api/session')
@@ -323,6 +326,8 @@ def action(data: dict, request: Request):
         store=WorkspaceStore(DB)
         authorize(store,user,data)
         kind=data.get('action','')
+        if kind in ('gf_proposal_approve','gf_proposal_reject'):  # só gerente: authorize() já barra vendedor
+            return agents.decide(store.db, user, int(data.get('proposal') or 0), kind=='gf_proposal_approve', str(data.get('motivo','')))
         vault=google_accounts.bind(store,user)
         if kind=='gf_google_config':
             vault.configure(data)
