@@ -1,7 +1,32 @@
-# Grupo França — Plataforma comercial e SDR (Luiza)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
+    <img src="assets/logo.png" width="320" alt="Grupo França">
+  </picture>
+</p>
 
-Plataforma interna (uso local, não SaaS) para contatos, funil, agenda, WhatsApp e a assistente virtual de voz **Luiza**.
+<h1 align="center">Grupo França: plataforma comercial e SDR</h1>
+
+<p align="center">
+  <em>Um humano, agentes de IA e nenhuma ação externa sem aprovação.</em>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.13-111111?style=flat-square" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/FastAPI-111111?style=flat-square" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-111111?style=flat-square" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-111111?style=flat-square" alt="TypeScript">
+  <img src="https://img.shields.io/badge/SQLite-111111?style=flat-square" alt="SQLite">
+  <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-111111?style=flat-square" alt="Licença MIT">
+</p>
+
+---
+
+CRM de uso interno (local, não é SaaS) com contatos, funil, agenda, WhatsApp e a assistente de voz **Luiza**. Agentes de IA propõem mudanças (temperatura do lead, fatos verificados); um humano aprova pela tela de Aprovações antes de qualquer coisa chegar ao CRM.
+
 Backend FastAPI + SQLite; frontend React/TypeScript/Vite; ponte WhatsApp em Node.
+
+> Projeto de uma empresa em construção, sem vínculo com os provedores citados. Telefonia está desativada por padrão.
 
 ## Requisitos
 Python 3.13+, Node 20+, Chromium ou Firefox. Linux (Kali) é o ambiente de referência.
@@ -70,3 +95,20 @@ Fase 2a (desligada por padrão): `GF_LIVE_TOOLS=1` + um contato escolhido na tel
 - Não relaxe CSP, origem, token, MFA, prazo absoluto de sessão nem sessão única de voz sem registrar em `ESTADO.md` (Decisões).
 - Validação semântica de data/hora falada está **bloqueada** (ver `docs/historico/PROGRESSO_SDR.md`).
 - Arquivos grandes candidatos a divisão futura (não alterados por falta de necessidade comprovada): `Platform.tsx`, `commercial.py`, `Workplace.tsx`, `voice/store.py`, `Voice.tsx`.
+
+## Privacidade
+
+O banco (`sdr.sqlite3`), o `.env`, o diretório `private/` e os logs locais ficam fora do Git (ver `.gitignore`). Os testes usam apenas dados fictícios. Não versione dados de contatos reais.
+
+## Licença
+
+[MIT](LICENSE)
+
+---
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
+    <img src="assets/logo.png" width="200" alt="Grupo França">
+  </picture>
+</p>
