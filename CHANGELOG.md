@@ -1,3 +1,13 @@
+## Fase 1B — agentes com propostas pendentes (branch feat/agentes-fase1, não publicado)
+- Regra única de temperatura em `backend/temperature.py`: frio até 2 fatos, morno de 3 a 5, quente a partir de 6. `next_action` não conta (é ação futura).
+- Temperatura oficial (`gf_lead_temperature`) só muda por aprovação do gerente; sem ela, vale a base calculada na leitura.
+- API de agentes `/api/agent/v1` (`backend/agent_api.py`): autenticação só por Bearer token, escopos `leads:read`, `facts:read`, `proposals:create:temperatura`. Não dá acesso a `/api/action` nem às rotas de sessão.
+- Propostas pendentes (`gf_proposals`) com validação de evidência (o trecho precisa existir no fato), limite de um nível, bloqueio para contato bloqueado e uma proposta pendente por contato e tipo.
+- Aprovação/rejeição só por `/api/action` (gerente, com sessão e MFA). Aprovação revalida a base; se os fatos mudaram, a proposta vira `obsoleta`.
+- Auditoria: decisões humanas em `team_audit`; ações dos agentes em `gf_agent_audit` (inclusive tentativas negadas).
+- Comando `python ferramentas.py agente-token <nome> [--escopos ...] [--revogar]`.
+- Pendente (Fase 1C): tela de Aprovações no frontend. Pendente (1D): servidor MCP e ligação do Classificador.
+
 # CHANGELOG
 
 ## 2026-11-25 (16ª etapa) — Painel completo da Luiza, latência e WhatsApp sugerido
