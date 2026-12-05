@@ -22,3 +22,5 @@ __pycache__/
 frontend/node_modules/
 whatsapp_bridge/node_modules/
 frontend/dist/
+backups/
+graphify-out/
