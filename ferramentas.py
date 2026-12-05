@@ -282,6 +282,31 @@ def testes(args):
     raise SystemExit(0 if result.wasSuccessful() else 1)
 
 
+def agente_token(args):
+    """Gera (ou substitui) o token de um agente. O token aparece UMA vez; o banco guarda só o hash."""
+    from backend import agents
+    from backend.team import TeamStore
+    scopes = args.escopos.split(",") if args.escopos else list(agents.SCOPES)
+    store = TeamStore(args.banco)
+    try:
+        if args.revogar:
+            agents.revoke_key(store.db, args.nome)
+            print(f"Token de '{args.nome}' revogado.")
+            return
+        token = agents.create_key(store.db, args.nome, scopes)
+    finally:
+        store.db.close()
+    if args.arquivo:
+        path = Path(args.arquivo)
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(token + "\n")
+        print(f"Agente: {args.nome}\nEscopos: {', '.join(scopes)}\nToken gravado em {path} (permissão 0600).")
+        return
+    print(f"Agente: {args.nome}\nEscopos: {', '.join(scopes)}\nToken (guarde agora, não será mostrado de novo):\n{token}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="comando", required=True)
@@ -298,6 +323,14 @@ def main():
                      default=Path(os.getenv("GF_SDR_DATA_DIR") or Path.home() / "GrupoFrancaSDR") / "sdr.sqlite3")
     sub.set_defaults(run=banco)
     commands.add_parser("microfone", help="sonda local de microfone").set_defaults(run=microfone)
+    sub = commands.add_parser("agente-token", help="gera ou revoga o token de um agente (somente leitura do CRM)")
+    sub.add_argument("nome", help="ex.: comercial, classificador")
+    sub.add_argument("--escopos", default="", help="separados por vírgula; padrão: todos")
+    sub.add_argument("--revogar", action="store_true")
+    sub.add_argument("--arquivo", help="grava o token neste arquivo (0600) em vez de imprimir")
+    sub.add_argument("--banco", type=Path,
+                     default=Path(os.getenv("GF_SDR_DATA_DIR") or Path.home() / "GrupoFrancaSDR") / "sdr.sqlite3")
+    sub.set_defaults(run=agente_token)
     sub = commands.add_parser("testes", help="testes do backend sem rede")
     sub.add_argument("padrao", nargs="?", default="test_*.py", help="padrão de arquivos de teste")
     sub.set_defaults(run=testes)
